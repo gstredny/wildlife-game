@@ -39,12 +39,12 @@ Guide; the name choices are still text only (reading them aloud needs recordings
 
 ## Done criteria
 
-- [ ] `npm test`: all pass, including: naming the cardinal, anole, or squirrel in the Backyard changes the
+- [x] `npm test`: all pass, including: naming the cardinal, anole, or squirrel in the Backyard changes the
   explorer, and nowhere else; each power reaches stars the explorer can't; a hit takes the power and no
   heart, the next hit takes a heart; the voice keeps going when the card closes in the Backyard and
   stops on other trails; a replay offers the found animals.
-- [ ] Each new rule's test seen failing with the rule broken, then passing again.
-- [ ] A real browser plays the Backyard on desktop and phone with no page errors; screenshots looked at.
+- [x] Each new rule's test seen failing with the rule broken, then passing again.
+- [x] A real browser plays the Backyard on desktop and phone with no page errors; screenshots looked at.
 
 ## Attempt log
 
@@ -84,3 +84,7 @@ progress, or change to the other five trails. Fixed before the merge, each test 
 
 Left alone: at 20 frames a second the squirrel lands on fewer branches (3.4 of 6, not 5.2). Not checked: a
 real iPhone, the sound by ear.
+
+Live since 2026-12-22 (`96b6dd0`): all 17 changed game files on the site match the reviewed code. The full
+Backyard passed in a browser on desktop, phone, small phone, and upright phone. The other five trails drew
+the same pixels as the version before, in 60 of 60 pictures.
