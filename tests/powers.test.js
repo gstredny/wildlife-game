@@ -110,6 +110,7 @@ test("a child who only holds jump and right still leaps along the squirrel's bra
   const decks = backyard.decks.filter(deck => deck.x > at("squirrel") && deck.x < at("cicada"));
   // Whatever moment they start from, not one lucky one: half the branches at worst, most of them usually.
   const landings = [];
+  let between = 0;
   for (let start = 100; start <= 600; start += 50) {
     const walk = walkAs("squirrel", at("squirrel") + start - 100);
     const landed = new Set();
@@ -123,9 +124,11 @@ test("a child who only holds jump and right still leaps along the squirrel's bra
     }
     assert.ok(landed.size >= decks.length / 2, `from ${start}: landed on ${landed.size} of ${decks.length}`);
     landings.push(landed.size);
+    between += caught(walk, star => star.y > decks[0].h + 100 && star.x > decks[0].x && star.x < decks.at(-1).x);
   }
   const average = landings.reduce((sum, count) => sum + count, 0) / landings.length;
   assert.ok(average >= decks.length * 0.75, `landed on ${average.toFixed(1)} of ${decks.length} on average`);
+  assert.ok(between >= landings.length * 5 * 0.75, `caught ${(between / landings.length).toFixed(1)} of the 5 stars between branches on average`);
 });
 
 test("the explorer can't reach any branch, even from the top of a log", () => {
@@ -197,6 +200,16 @@ test("there is more running than stopping: at least four seconds between cards, 
     const seconds = (animal.x - before.x) / WALK_SPEED;
     assert.ok(seconds >= (POWERS[before.kind] ? 10 : 4), `${before.kind} to ${animal.kind}: ${seconds.toFixed(1)} s`);
   });
+});
+
+test("a new power gets time to be enjoyed: no hazard comes near its bush or the first tree after it", () => {
+  for (const kind of backyard.powers) {
+    const first = backyard.decks.find(deck => deck.x > at(kind));
+    const calm = kind === "cardinal" ? at("blueJay") - 260 : first.x + first.w / 2;
+    for (const lane of backyard.lanes) {
+      assert.ok(lane.from < at(kind) - 100 || lane.to > calm, `${kind}: ants from ${lane.from} to ${lane.to}, calm until ${calm}`);
+    }
+  }
 });
 
 test("trees and stars keep clear of the bushes and the goal flag", () => {

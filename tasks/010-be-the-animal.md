@@ -59,3 +59,9 @@ Guide; the name choices are still text only (reading them aloud needs recordings
   5.1 of 6 on average and never fewer than 3.
 - Broke 19 rules one at a time in a scratch copy (no flapping, no ceiling, no clinging, hit takes a heart,
   powers in the woods, voice stops, no picker, and so on): the tests failed for every one.
+- `tools/browser-walk.mjs`: all six trails PASS on desktop, Backyard and woods PASS on a phone, no page
+  errors; `tools/browser-seen.mjs phone` PASS. Run in this container's Chromium, not on a real iPhone.
+- A recorded clip then showed what the tests had not: ants took the squirrel's power a second after it was
+  won, leaving the child nothing to do under six branches. No hazards now until past the first tree after a
+  power's bush (test failed first: "ants from 10270 to 9572.5, calm until 10520"). Stars between the
+  branches moved up into the leap: 4.2 of 5 caught by holding jump, up from 3.4.

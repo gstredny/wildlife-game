@@ -25,7 +25,8 @@ export function layCourse(animals, hazard) {
 // The course where children turn into animals: longer runs between the bushes, so there is more playing
 // than stopping, and a long stretch to enjoy each power right after its bush. `decks` are trees with a
 // branch to stand on, too high for the explorer. Every bush has a log before it, and the hazards of the
-// next run come past the bush to that log. The first stretch has no hazards, to learn to fly in.
+// next run come past the bush to that log. A power's stretch starts with no
+// hazards near, so a child gets to use it before it can be lost.
 const RUN = 1300;
 const STRETCH = 2600;
 const LEAP = 265; // how far a squirrel leaps from a branch, so how far apart its branches are
@@ -57,7 +58,7 @@ export function layPowerCourse(animals, hazard, powers) {
       if (index % 2) tree(x + 700);
       else for (let step = 0; step < 4; step++) star(x + 560 + step * 95, 390 + (step % 3 ? 45 : 0));
     }
-    if (past) lane(x + 520, past.x + past.w / 2 + 30);
+    if (past && !stretch) lane(x + 520, past.x + past.w / 2 + 30);
     const log = { x: animal.x - 260, w: 90 + index % 4 * 15, h: 45 + index % 3 * 10 };
     course.logs.push(log);
     for (const dx of [-75, 0, 75]) star(log.x + dx, log.h + (dx ? 85 : 125));
@@ -73,21 +74,21 @@ const STRETCHES = {
     arc(x + 300, 135);
     arc(x + 1300, 135);
   },
-  // Three trees to climb, with stars up the trunk.
+  // Three trees to climb, with stars up the trunk; ants only from the second.
   anole({ x, star, tree, lane }) {
     for (const along of [650, 1150, 1850]) {
       tree(x + along, 240);
       star(x + along, 200);
     }
-    lane(x + 1700, x + 850);
+    lane(x + 1700, x + 800);
   },
   // Six branches in a row, one leap apart, so just holding jump goes from branch to branch, with
   // stars between them.
   squirrel({ x, star, tree, lane }) {
     for (let step = 0; step < 6; step++) {
       tree(x + 650 + step * LEAP, 190);
-      if (step) star(x + 650 + (step - 0.5) * LEAP, BRANCH + 200);
+      if (step) star(x + 650 + (step - 0.5) * LEAP, BRANCH + 285);
     }
-    lane(x + 1900, x + 900);
+    lane(x + 1900, x + 1000);
   }
 };
