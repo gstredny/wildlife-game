@@ -77,6 +77,7 @@
       <div class="card-words">
         <p id="card-kicker" class="kicker">You found a new animal!</p>
         <h2 id="card-name"></h2>
+        <p id="card-power" class="card-power" hidden></p>
         <p id="card-fact"></p>
         <p id="card-say"></p>
         <dl class="card-facts">
@@ -131,8 +132,20 @@
       <p id="ranger-message"></p>
       <div class="start-actions">
         <button id="ranger-next" class="primary-button" type="button">Next trail ▶</button>
+        <button id="ranger-again" class="primary-button" type="button">Play as an animal</button>
         <button id="ranger-home" class="soft-button" type="button">Trail map</button>
       </div>
+    </section>
+
+    <section id="buddies" class="panel buddies-panel" hidden>
+      <div class="guide-head">
+        <div>
+          <p id="buddies-place" class="kicker">Backyard Safari</p>
+          <h2>Who do you want to be?</h2>
+        </div>
+        <button id="buddies-close" class="round-button" type="button" aria-label="Back to the trail map">✕</button>
+      </div>
+      <div id="buddies-list" class="buddies-list"></div>
     </section>
 
     <section id="gameover" class="panel ranger-panel" hidden>

@@ -32,7 +32,7 @@ export function fillGuide(grid, place, found, onPick, seen = {}) {
 }
 
 // The animal's drawing, filled in dark, so a child can guess what to look for.
-function silhouette(kind) {
+export function silhouette(kind) {
   const canvas = document.createElement("canvas");
   canvas.width = 240;
   canvas.height = 180;

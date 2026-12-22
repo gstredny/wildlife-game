@@ -1,8 +1,9 @@
-import { layCourse } from './course.js';
+import { layCourse, layPowerCourse, spreadOut } from './course.js';
 import { HAZARDS } from './hazards.js';
 // Six places to explore around Katy and on a trip to the Texas coast.
 // Entries are [species, drawing size, lane]. A shared species counts once in the Field Guide.
-// `hazard` is what comes at the explorer there (see hazards.js).
+// `hazard` is what comes at the explorer there (see hazards.js). `powers` are the animals a child turns
+// into by naming them there (see powers.js); such a place is longer, with trees to get up into.
 const HABITATS = {
   swamp: {
     name: 'Swamp Boardwalk', theme: 'swamp', hazard: 'mosquito',
@@ -33,7 +34,7 @@ const HABITATS = {
     ]
   },
   backyard: {
-    name: 'Backyard Safari', theme: 'backyard', hazard: 'fireAnts',
+    name: 'Backyard Safari', theme: 'backyard', hazard: 'fireAnts', powers: ['cardinal', 'anole', 'squirrel'],
     blurb: 'Meet the birds, butterflies, and little creatures next door',
     roster: [
       ['cardinal', 75, 'tree'], ['blueJay', 78, 'tree'], ['mockingbird', 76],
@@ -64,8 +65,11 @@ const HABITATS = {
 const STILL = new Set(['alligator', 'cottonmouth', 'watersnake', 'boxTurtle', 'slider', 'seaTurtle']);
 
 function makePlace(key, habitat) {
-  const animals = habitat.roster.map(([kind, size, lane = 'back'], index) => ({
-    kind, size, lane, x: 650 + index * 520,
+  const { roster, powers = [] } = habitat;
+  const powerIndexes = roster.flatMap(([kind], index) => powers.includes(kind) ? [index] : []);
+  const spots = powers.length ? spreadOut(roster.length, powerIndexes) : roster.map((_, index) => 650 + index * 520);
+  const animals = roster.map(([kind, size, lane = 'back'], index) => ({
+    kind, size, lane, x: spots[index],
     ...(lane === 'back' && !STILL.has(kind)
       ? { roam: 35, period: 17 + index % 5 * 3 } : {})
   }));
@@ -83,7 +87,8 @@ function makePlace(key, habitat) {
     name: habitat.name, theme: habitat.theme, blurb: habitat.blurb,
     welcome: `Welcome to ${habitat.name}! I'm Ranger Mike. ${animals.length} animals are hiding here. Run to each question mark to find them, and jump over the ${HAZARDS[habitat.hazard].name}!`,
     ranger: `You found every animal in ${habitat.name}! You're a Junior Ranger!`,
-    length, trees, water, animals, ...layCourse(animals, habitat.hazard)
+    length, trees, water, animals, powers, decks: [],
+    ...(powers.length ? layPowerCourse(animals, habitat.hazard, powers) : layCourse(animals, habitat.hazard))
   };
 }
 export const PLACES = Object.fromEntries(Object.entries(HABITATS).map(([key, habitat]) => [key, makePlace(key, habitat)]));

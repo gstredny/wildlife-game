@@ -1,5 +1,16 @@
 # Active handoff — Wildlife Game
 
+2026-12-22. Branch claude/beautiful-pascal-tmp8h6, not merged and not live (Pages serves main).
+
+Active task: [010-be-the-animal.md](010-be-the-animal.md). In the Backyard, naming the cardinal, green
+anole, or fox squirrel turns the child into it: fly, climb, or leap. A hit takes the power before a heart,
+the bushes are farther apart, Ranger Mike talks on after the card closes, and a replay asks "Who do you
+want to be?". Rules in `src/powers.js`, course in `src/course.js` (`layPowerCourse`), tests in
+`tests/powers.test.js`. Next: George's kids try it. If nobody asks to replay it the next day, stop there;
+otherwise the next slice is one more trail, then the better graphics George asked for.
+
+Before that, 2026-10-02:
+
 2026-10-02. Branch main. Task 009 fixes committed (4176506, ddcecc7, 8e38f85), pushed,
 and Pages-deployed: status built for 8e38f85, all 3 deployment checks success.
 Site: https://gstredny.github.io/wildlife-game/. Live HTTP/browser verification remains blocked.

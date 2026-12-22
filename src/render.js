@@ -1,11 +1,12 @@
 // Draws one moment of the walk: scenery, the animals met on this walk and the bushes where the others hide, logs,
 // stars and hazards, the explorer (spinning as they tumble after a hit, blinking after starting
-// again), and the name of the animal the explorer can photograph again.
+// again) or the animal they are being, and the name of the animal the explorer can photograph again.
 import { ANIMALS } from "./animals.js";
 import { baseY } from "./layout.js";
 import { paintCourse } from "./paint-course.js";
 import { paintExplorer } from "./paint-explorer.js";
 import { paintHazards } from "./paint-hazards.js";
+import { paintForm, paintPuff } from "./paint-form.js";
 import { paintHidingSpot } from "./paint-hiding.js";
 import { BOXES, PAINTERS } from "./painters.js";
 import { GROUND, paintBack, paintFarWoods, paintFront, paintPath, paintSign, paintSky } from "./scenery.js";
@@ -48,9 +49,14 @@ export function paintFrame(context, walk, view, snapping) {
       context.translate(0, EXPLORER_SIZE / 2);
     }
     context.scale(walk.facing, 1);
-    paintExplorer(context, EXPLORER_SIZE, time, { walking: walk.moving && walk.vy === 0, snapping });
+    if (walk.form) paintForm(context, walk);
+    else paintExplorer(context, EXPLORER_SIZE, time, { walking: walk.moving && walk.vy === 0, snapping });
     context.restore();
   }
+  context.save();
+  context.translate(walk.x, GROUND.path - walk.y);
+  paintPuff(context, walk);
+  context.restore();
   paintFront(context, view, time, theme);
   if (target) paintMarker(context, walk, target);
 }

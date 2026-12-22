@@ -9,10 +9,11 @@ const MIN_WIDTH = 720;
 const FINGER = 24; // taps this close to an animal still count
 const TRUNK_HEIGHT = 120; // how high up its tree the cicada sits
 
-export function viewFor(pixelWidth, pixelHeight, left) {
+// `lift` slides the view up, to follow an animal over the treetops.
+export function viewFor(pixelWidth, pixelHeight, left, lift = 0) {
   const scale = Math.min(pixelHeight / WORLD_HEIGHT, pixelWidth / MIN_WIDTH);
   const height = pixelHeight / scale;
-  return { scale, left, top: WORLD_HEIGHT - height, width: pixelWidth / scale, height };
+  return { scale, left, top: WORLD_HEIGHT - height - lift, width: pixelWidth / scale, height };
 }
 
 // The camera keeps the explorer a little left of middle, so there is more trail ahead to see.
@@ -20,6 +21,9 @@ export function cameraFor(walk, viewWidth) {
   const ahead = walk.facing > 0 ? 0.4 : 0.6;
   return Math.min(Math.max(walk.x - viewWidth * ahead, 0), Math.max(walk.place.length - viewWidth, 0));
 }
+
+// How far the view slides up for a child flying, climbing or leaping, with the path still in sight.
+export const liftFor = walk => Math.min(110, Math.max(0, (walk.y - 200) * 0.4));
 
 export function baseY(animal) {
   if (animal.lane === "air") return GROUND.back - 155;

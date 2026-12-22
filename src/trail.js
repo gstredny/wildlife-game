@@ -3,6 +3,7 @@
 // this walk, and a hit from a hazard costs a heart. No drawing here, so the rules can be tested without a
 // browser.
 import { hazardAt, HAZARDS } from "./hazards.js";
+import { losePower, powerOf } from "./powers.js";
 
 export const WALK_SPEED = 260;
 export const REACH = 230; // how close the explorer must be to take a met animal's picture again
@@ -19,22 +20,32 @@ export const SAFE = 1.5; // seconds the explorer blinks after starting again; no
 const TUMBLE = 1.6; // seconds of tumbling off the screen after a hit
 const TUMBLE_SPEED = 900; // the little pop up before the tumble
 const BOUNCE = 550; // the hop up off a squished hazard
+export const CEILING = 520; // as high as anything goes, so it stays on the screen
+const FLAP = 1800; // how fast a flying animal speeds up while jump is held
+const RISE = 340; // its fastest climb
+const GLIDE = 900; // the gentle pull down on open wings
+const SINK = 230; // its fastest glide down
+const CLIMB = 260; // how fast a climber goes up a trunk
+const TRUNK = 32; // how close to the middle of a trunk a climber can hold on
 
 // `y` is how high the explorer's feet are above the path; `found` is the player's Field Guide and
 // `met` the animals that came out on this walk; `stars` holds the stars caught on this walk;
 // `endedAt` is when the explorer reached the goal flag at the end, or null. `lives` is the hearts
 // left, `dying` counts down the tumble after a hit, and `safe` the blinking after starting again at
-// `checkpoint`, the last bush reached. `stomped` holds the hazards squished on this walk.
+// `checkpoint`, the last bush reached. `stomped` holds the hazards squished on this walk. `form` is the
+// animal the explorer is now (see powers.js), or null; `picked` says it was chosen for a replay,
+// `climbing` that it is on a trunk, and `changedAt` is when it last changed, for the puff of smoke.
 export function createWalk(place, found = new Set()) {
   return { place, x: EDGE + 40, y: 0, vy: 0, facing: 1, moving: false, target: null, time: 0, found,
     met: new Set(), stars: new Set(), endedAt: null, lives: LIVES, dying: 0, safe: 0, checkpoint: EDGE + 40,
-    stomped: new Set() };
+    stomped: new Set(), form: null, picked: false, climbing: false, changedAt: null };
 }
 
-// Jumps, if the explorer is standing on the path or a log. Returns whether it jumped.
+// Jumps, if the explorer is standing on the path, a log or a branch. Returns whether it jumped.
 export function jump(walk) {
   if (walk.dying || !walk.lives || walk.vy !== 0 || walk.y !== floorAt(walk, walk.x)) return false;
-  walk.vy = JUMP_SPEED;
+  if (canClimb(walk)) return false; // jump held at a trunk climbs it instead
+  walk.vy = powerOf(walk)?.leap ?? JUMP_SPEED;
   return true;
 }
 
@@ -78,12 +89,14 @@ export function snap(walk, animal) {
 }
 
 // Moves time on by `dt` seconds. `move` is -1, 0 or 1 from the arrow keys or buttons, and cancels
-// any walk to a tapped spot. Returns what happened: { snap } when the explorer reaches a hiding animal
+// any walk to a tapped spot; `held` is whether jump is held down, to fly or climb. Returns what
+// happened: { snap } when the explorer reaches a hiding animal
 // or a tapped animal comes into reach, { stars } for how many stars were caught, { stomped: true } when
 // the explorer lands on a hazard and squishes it, { end: true } the
-// first time the explorer reaches the goal flag at the end. { died: true } when a hazard hits, then,
+// first time the explorer reaches the goal flag at the end. { lostPower: true } when a hazard hits an
+// animal, which is the explorer again. { died: true } when a hazard hits the explorer, then,
 // after the tumble, { respawn: true } or, with no hearts left, { gameOver: true } once.
-export function stepWalk(walk, dt, move = 0) {
+export function stepWalk(walk, dt, move = 0, held = false) {
   walk.time += dt;
   if (walk.dying) return tumble(walk, dt);
   if (!walk.lives) return {};
@@ -99,20 +112,22 @@ export function stepWalk(walk, dt, move = 0) {
     if (gap === 0) walk.target = null;
     else direction = Math.sign(gap);
   }
+  climb(walk, dt, direction, held);
+  if (walk.climbing) direction = 0;
   walk.moving = direction !== 0;
   if (direction) walk.facing = direction;
-  const distance = Math.min(WALK_SPEED * dt, goal === null ? Infinity : Math.abs(goal - walk.x));
+  const distance = Math.min((powerOf(walk)?.speed ?? WALK_SPEED) * dt, goal === null ? Infinity : Math.abs(goal - walk.x));
   const next = clamp(walk.x + direction * distance, walk.place.length);
   const wall = wallBetween(walk, walk.x, next);
   walk.x = wall ? wall.x - direction * (wall.w / 2 + HALF) : next;
   // A walk to a tapped spot hops over a log in the way.
   if (wall && walk.target) jump(walk);
   const feet = walk.y;
-  fall(walk, dt);
+  if (!walk.climbing) fall(walk, dt, held);
   const reached = walk.place.animals.filter(animal => animal.x - SPOT < walk.x).at(-1);
   if (reached && reached.x > walk.checkpoint) walk.checkpoint = reached.x;
   const stomped = stomp(walk, feet);
-  if (!walk.safe && hit(walk)) return die(walk);
+  if (!walk.safe && hit(walk)) return walk.form ? loseForm(walk) : die(walk);
   const result = {};
   if (stomped) result.stomped = true;
   const hiding = walk.place.animals.find(animal => !walk.met.has(animal.kind) && Math.abs(animal.x - walk.x) < SPOT);
@@ -126,9 +141,27 @@ export function stepWalk(walk, dt, move = 0) {
   return result;
 }
 
-// The top of what the explorer stands on at `x`: a log, or the path (0).
+// The top of what the explorer stands on at `x`: a log, a branch below their feet, or the path (0).
+// Branches are passed through from below and land on from above.
 function floorAt(walk, x) {
-  return Math.max(0, ...walk.place.logs.filter(log => Math.abs(log.x - x) < log.w / 2 + HALF).map(log => log.h));
+  const logs = walk.place.logs.filter(log => Math.abs(log.x - x) < log.w / 2 + HALF);
+  const branches = walk.place.decks.filter(deck => walk.y >= deck.h && Math.abs(deck.x - x) < deck.w / 2);
+  return Math.max(0, ...[...logs, ...branches].map(({ h }) => h));
+}
+
+const trunkAt = walk => walk.place.decks.find(deck => Math.abs(deck.x - walk.x) < TRUNK && walk.y < deck.h);
+const canClimb = walk => Boolean(powerOf(walk)?.climb && trunkAt(walk));
+
+// A climber at a trunk: jump held goes up, onto the branch at the top; let go, it clings where it is,
+// until it walks off and drops.
+function climb(walk, dt, direction, held) {
+  const trunk = canClimb(walk) ? trunkAt(walk) : null;
+  walk.climbing = Boolean(trunk && (held || (walk.climbing && !direction)));
+  if (!walk.climbing) return;
+  walk.target = null;
+  walk.vy = 0;
+  if (held) walk.y = Math.min(walk.y + CLIMB * dt, trunk.h);
+  if (walk.y === trunk.h) walk.climbing = false;
 }
 
 // The nearest log taller than the explorer's feet between `from` and `to`, if any.
@@ -138,10 +171,16 @@ function wallBetween(walk, from, to) {
     .sort((first, second) => Math.abs(first.x - from) - Math.abs(second.x - from))[0] ?? null;
 }
 
-function fall(walk, dt) {
-  walk.vy -= GRAVITY * dt;
+function fall(walk, dt, held) {
+  const floor = floorAt(walk, walk.x); // before the fall, so a branch counts only from above
+  if (!powerOf(walk)?.fly) walk.vy -= GRAVITY * dt;
+  else if (held && walk.vy < RISE) walk.vy = Math.min(walk.vy + FLAP * dt, RISE);
+  else walk.vy = Math.max(walk.vy - GLIDE * dt, -SINK);
   walk.y += walk.vy * dt;
-  const floor = floorAt(walk, walk.x);
+  if (walk.y > CEILING) {
+    walk.y = CEILING;
+    walk.vy = 0;
+  }
   if (walk.y <= floor) {
     walk.y = floor;
     walk.vy = 0;
@@ -151,11 +190,12 @@ function fall(walk, dt) {
 // Whether a hazard is touching the explorer, from their feet to their head. One dropping in can't hit
 // until it has landed and settled, so a child sees it coming, and a flier flying away can't hit.
 function hit(walk) {
+  const body = powerOf(walk)?.body ?? BODY;
   return walk.place.lanes.some(lane => {
     const thing = hazardAt(lane, walk.time);
     const { half, tall } = HAZARDS[lane.kind];
     return thing && !thing.harmless && !squished(walk, lane, thing) && Math.abs(thing.x - walk.x) < HIT_HALF + half &&
-      walk.y < thing.y + tall && thing.y < walk.y + BODY;
+      walk.y < thing.y + tall && thing.y < walk.y + body;
   });
 }
 
@@ -176,6 +216,13 @@ function stomp(walk, feet) {
   walk.stomped.add(`${lane.from}:${hazardAt(lane, walk.time).round}`);
   walk.vy = BOUNCE;
   return true;
+}
+
+// A hit on an animal: the explorer again, blinking, with every heart kept.
+function loseForm(walk) {
+  losePower(walk);
+  walk.safe = SAFE;
+  return { lostPower: true };
 }
 
 // A hit: one heart less, and a little pop up before the explorer tumbles off the screen.
@@ -203,13 +250,15 @@ function tumble(walk, dt) {
 // Try again after the last heart is lost: back at the last bush reached, blinking, with every heart.
 // The animals met and the stars caught on this walk stay.
 export function tryAgain(walk) {
+  losePower(walk);
   Object.assign(walk, { lives: LIVES, dying: 0, x: walk.checkpoint, y: 0, vy: 0, facing: 1, safe: SAFE, target: null, endedAt: null });
 }
 
 function catchStars(walk) {
+  const body = powerOf(walk)?.body ?? BODY;
   let caught = 0;
   walk.place.stars.forEach((star, index) => {
-    if (walk.stars.has(index) || Math.abs(star.x - walk.x) > STAR_REACH || star.y < walk.y || star.y > walk.y + BODY) return;
+    if (walk.stars.has(index) || Math.abs(star.x - walk.x) > STAR_REACH || star.y < walk.y || star.y > walk.y + body) return;
     walk.stars.add(index);
     caught++;
   });

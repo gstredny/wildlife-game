@@ -29,7 +29,7 @@ mkdirSync(OUT, { recursive: true });
 const profile = mkdtempSync(join(tmpdir(), "wildlife-walk-"));
 const port = 9500 + Math.floor(Math.random() * 400);
 const chrome = spawn(CHROME, ["--headless=new", "--mute-audio", `--remote-debugging-port=${port}`,
-  `--user-data-dir=${profile}`, "--no-first-run", "about:blank"], { stdio: "ignore" });
+  `--user-data-dir=${profile}`, "--no-first-run", ...(process.getuid?.() === 0 ? ["--no-sandbox"] : []), "about:blank"], { stdio: "ignore" });
 const finish = code => {
   chrome.once("exit", () => { rmSync(profile, { recursive: true, force: true, maxRetries: 5 }); process.exit(code); });
   chrome.kill();
@@ -242,6 +242,16 @@ if (beaten !== "map-stop beaten") errors.push(`offline saved progress: ${HABITAT
 console.log("after the offline reload, the map shows:", await evaluate(`document.querySelector(".level-now, .level-done").textContent`));
 await press(`place-${HABITAT}`);
 await sleep(400);
+// A place with powers asks who to be, now that its animals are found.
+if (PLACES[HABITAT].powers.length) {
+  if (await visible("buddies")) {
+    await shot("who-to-be");
+    const [kind] = PLACES[HABITAT].powers;
+    await press(`buddy-${kind}`);
+    const form = await evaluate(`import("./src/main.js").then(game => game.currentWalk()?.form)`);
+    if (form !== kind) errors.push(`picked the ${kind}, but plays as ${form}`);
+  } else errors.push("a replay did not ask who to be");
+}
 await shot("offline-return");
 // Players: these finds belong to the first explorer; a new player starts with an empty Field Guide.
 await press("home-button");

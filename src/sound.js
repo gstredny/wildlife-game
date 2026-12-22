@@ -54,6 +54,19 @@ export function createSound(AudioContextClass = globalThis.AudioContext || globa
     hop() {
       tone({ from: NOTES.C5, to: NOTES.C6, length: 0.14, type: "square", gain: 0.12 });
     },
+    // A rising sparkle: the child turns into an animal.
+    power() {
+      [NOTES.G4, NOTES.C5, NOTES.E5, NOTES.G5, NOTES.C6, NOTES.E5 * 2].forEach((note, index) =>
+        tone({ from: note, to: note * 1.06, start: index * 0.06, length: 0.16, type: "square", gain: 0.13 }));
+    },
+    // A falling whoop: a hit takes the power.
+    powerless() {
+      tone({ from: NOTES.C6, to: NOTES.G4 / 2, length: 0.38, type: "square", gain: 0.13 });
+    },
+    // Fwip: one beat of the wings.
+    flap() {
+      click(0, 0.07, 0.22);
+    },
     // Wah-wah-wah: a hazard got the explorer.
     lose() {
       [[NOTES.G5, 0], [NOTES.E5, 0.18], [NOTES.C5, 0.36]].forEach(([note, start]) =>

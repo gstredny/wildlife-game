@@ -2,17 +2,19 @@
 // hearts and game over, and the Junior Ranger cheer at the goal flag that opens the next level. The
 // rules live in trail.js and levels.js; drawing lives in render.js.
 import { cardSpeech, ANIMALS } from "./animals.js";
+import { fillBuddies } from "./buddies-view.js";
 import { fillCard } from "./card-view.js";
 import { fillChoices } from "./choices-view.js";
 import { throwConfetti } from "./confetti.js";
 import { fillGuide } from "./guide-view.js";
-import { animalAtPoint, cameraFor, screenToWorld, viewFor } from "./layout.js";
+import { animalAtPoint, cameraFor, liftFor, screenToWorld, viewFor } from "./layout.js";
 import { allBeaten, beatLevel, currentLevel, LEVELS, levelNumber } from "./levels.js";
 import { FINALE, GAME_OVER, GUESSES, VOICE_ON, WALK_CLOSER } from "./lines.js";
 import { PLACES, placeKinds } from "./places.js";
 import { fillNames } from "./names-view.js";
 import { fillMap, progress } from "./place-view.js";
 import { addPlayer, loadPlayers, MAX_PLAYERS, recordFind, removePlayer, savePlayers } from "./players.js";
+import { become, POWERS, powerOf } from "./powers.js";
 import { openRealPhotos } from "./real-photos.js";
 import { fillPlayers } from "./players-view.js";
 import { paintFrame } from "./render.js";
@@ -36,15 +38,19 @@ const homeKey = () => currentLevel(player()) ?? LEVELS.at(-1);
 let place = PLACES[homeKey()];
 const keys = new Set();
 const SNAP_POSE = 0.7;
+const WINGBEAT = 0.26; // seconds between the sounds of two flaps
 
 let walk = null; // the walk under way, or null on the trail map
 let preview = createWalk(place, new Set());
 preview.x = 520;
 let camera = 0;
+let lift = 0;
+let beat = 0;
 let hold = 0;
 let jumpHeld = false;
 let posing = 0;
 let cardFrom = null;
+let changed = false; // whether the card open now turned the child into its animal
 const named = new Set(); // the animals named right on the first try on this walk, each a gold paw
 let view = viewFor(innerWidth, innerHeight, 0);
 // The walk under way, for the screen tests to see where the explorer is.
@@ -52,7 +58,7 @@ export const currentWalk = () => walk;
 
 // ---- Screens ----
 
-const PANELS = ["start", "card", "guide", "ranger", "players", "gameover"];
+const PANELS = ["start", "card", "guide", "ranger", "players", "gameover", "buddies"];
 function show(panel) {
   if (panel !== "card") seenCard.show(null);
   $("card").classList.remove("guessing");
@@ -81,7 +87,7 @@ function counts() {
   $("hud-paws").setAttribute("aria-label", `${gold} of ${kinds.length} animals named`);
   $("collection-count").textContent = `${found.size} of ${Object.keys(ANIMALS).length} animals in your Field Guide`;
   fillNames($("player-names"), players, pickPlayer);
-  fillMap($("places"), player(), found, startWalk);
+  fillMap($("places"), player(), found, openPlace);
 }
 
 // The place shown: on a walk, or as the scenery behind the trail map.
@@ -99,11 +105,27 @@ function goHome() {
   show("start");
 }
 
-function startWalk(key) {
+// A place with powers asks who to be first, once one of its power animals is in the Field Guide.
+function openPlace(key) {
+  if (!PLACES[key].powers.some(kind => found.has(kind))) return startWalk(key);
+  goHome();
+  $("buddies-place").textContent = PLACES[key].name;
+  fillBuddies($("buddies-list"), PLACES[key], found, kind => startWalk(key, kind));
+  show("buddies");
+}
+
+// Starts a level, as the explorer or as the animal picked.
+function startWalk(key, as = null) {
   setPlace(key);
   camera = 0;
+  lift = 0;
   posing = 0;
   walk = createWalk(place, found);
+  if (as) {
+    become(walk, as, true);
+    walk.x = walk.checkpoint = 380; // clear of the walk buttons, which would hide a small animal
+    sound.play("power");
+  }
   named.clear();
   $("hud-level").textContent = `Level ${levelNumber(key)}`;
   $("hud-place").textContent = place.name;
@@ -134,9 +156,12 @@ function takePicture({ kind, first }) {
 
 function openCard(kind, isNew, from) {
   cardFrom = from;
+  changed = false;
   fillCard(kind, isNew);
   $("card-hear").onclick = () => voice.say(cardSpeech(kind), { force: true });
   $("card-seen-button").hidden = from !== "guide";
+  $("card-power").hidden = true;
+  $("card-close").textContent = "Keep exploring";
   seenCard.show(from === "guide" ? kind : null);
   show("card");
   if (from === "guide") return void voice.say(cardSpeech(kind));
@@ -149,6 +174,7 @@ function openCard(kind, isNew, from) {
 }
 
 // The right name: the answer shows, and the first time on this walk it was named right away, a gold paw.
+// In a place where this animal has a power, the child turns into it.
 function tell(kind, isNew, firstTry) {
   $("card").classList.remove("guessing");
   $("card-kicker").textContent = isNew ? "That's right! A new animal!" : "That's right!";
@@ -157,11 +183,22 @@ function tell(kind, isNew, firstTry) {
     sound.play("star");
     counts();
   }
+  changed = become(walk, kind);
+  if (changed) {
+    sound.play("power");
+    $("card-kicker").textContent = "That's right! Now it's you!";
+    $("card-power").textContent = POWERS[kind].how;
+    $("card-power").hidden = false;
+    $("card-close").textContent = POWERS[kind].go;
+  }
   voice.say(cardSpeech(kind));
 }
 
+// In a place with powers Ranger Mike keeps talking while the child plays on.
 function closeCard() {
-  voice.stop();
+  const playOn = walk && cardFrom !== "guide" && place.powers.length > 0 && !$("card").classList.contains("guessing");
+  if (!playOn) voice.stop();
+  if (changed) walk.changedAt = walk.time; // the puff of smoke, now that the child can see it
   if (cardFrom === "guide") return openGuide();
   show(walk ? null : "start");
 }
@@ -189,6 +226,7 @@ function reachGoal() {
     $("ranger-message").textContent = finale ? `${cheer} You explored every trail around Katy, Texas!`
       : opened ? `${cheer} A new trail opened: ${PLACES[opened].name}!` : cheer;
     $("ranger-next").hidden = !nextLevel();
+    $("ranger-again").hidden = !place.powers.length;
     voice.say(finale ? FINALE : place.ranger);
   }, 900);
 }
@@ -278,7 +316,13 @@ function tick(dt) {
   }
   posing = Math.max(0, posing - dt);
   if (jumping() && posing === 0) tryJump();
-  const result = stepWalk(walk, posing > 0 ? 0 : dt, posing > 0 ? 0 : direction());
+  const flying = posing === 0 && jumping() && powerOf(walk)?.fly && !walk.dying;
+  const result = stepWalk(walk, posing > 0 ? 0 : dt, posing > 0 ? 0 : direction(), jumping());
+  beat = flying ? beat - dt : 0;
+  if (flying && beat <= 0) {
+    beat = WINGBEAT;
+    sound.play("flap");
+  }
   if (posing > 0) walk.time += dt;
   if (result.snap) takePicture(result.snap);
   if (result.died) {
@@ -291,6 +335,7 @@ function tick(dt) {
     show("gameover");
     voice.say(GAME_OVER);
   }
+  if (result.lostPower) sound.play("powerless");
   if (result.stomped) sound.play("hop");
   if (result.stars) {
     sound.play("star");
@@ -308,7 +353,8 @@ function frame(now) {
   view = viewFor(canvas.width, canvas.height, 0);
   camera += (cameraFor(shown, view.width) - camera) * Math.min(1, dt * 4);
   if (!walk) camera = cameraFor(shown, view.width);
-  view = viewFor(canvas.width, canvas.height, camera);
+  lift += (liftFor(shown) - lift) * Math.min(1, dt * 5);
+  view = viewFor(canvas.width, canvas.height, camera, lift);
   paintFrame(context, shown, view, posing > 0);
   requestAnimationFrame(frame);
 }
@@ -371,7 +417,7 @@ addEventListener("keydown", event => {
   const key = event.key.length === 1 ? event.key.toLowerCase() : event.key;
   if (key === "Escape") {
     if (openPanel() === "card") closeCard();
-    else if (openPanel() === "gameover") goHome();
+    else if (["gameover", "buddies"].includes(openPanel())) goHome();
     else if (["guide", "ranger", "players"].includes(openPanel())) show(walk ? null : "start");
     return;
   }
@@ -397,7 +443,9 @@ $("guide-place").addEventListener("change", openGuide);
 $("guide-close").addEventListener("click", () => show(walk ? null : "start"));
 $("home-button").addEventListener("click", goHome);
 $("ranger-next").addEventListener("click", () => startWalk(nextLevel()));
+$("ranger-again").addEventListener("click", () => openPlace(placeKey()));
 $("ranger-home").addEventListener("click", goHome);
+$("buddies-close").addEventListener("click", goHome);
 $("gameover-retry").addEventListener("click", () => {
   tryAgain(walk);
   counts();

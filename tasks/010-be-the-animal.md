@@ -1,0 +1,61 @@
+# Be the animal
+
+Date: 2026-12-22
+Status: in progress
+
+## Intent Contract
+
+George: "my kids don't really want to keep playing this game so how do we make it more fun for the kids
+and make them wanna keep coming back". Shown the contract below, he answered: "maybe we can do both the
+powers and the graphics. But yeah, focus on the powers first. Can you begin building that?"
+
+Measured before starting: running through all six levels takes 162 s; hearing every card takes 1,240 s.
+A card stopped the child about every 2 seconds of running.
+
+### Today the customer/user sees
+A child finds an animal, picks its name, sits through facts, then walks 2 seconds to the next card.
+
+### After this change the customer/user should see
+- The right name turns them into the animal: the cardinal flies, the anole climbs, the squirrel makes
+  giant leaps. The other 8 stay as name cards.
+- A hit costs the power before a heart.
+- Ranger Mike talks *while* they play.
+- Animals are spaced farther apart.
+
+### Smoke test (no code, just clicks)
+1. Start Backyard and name the cardinal.
+2. Hold jump, fly, and grab the treetop stars.
+3. Finish, then replay as the squirrel.
+
+### Out of scope for this contract
+The other 5 trails, new animals, new recordings. Better graphics come after the powers.
+
+Kill test: if nobody asks to replay Backyard the next day, stop; don't build the other 57.
+
+Assumptions (George vetoes in one line): an animal picked at the start of a replay stays until a hit,
+even when the child names another one (else the cardinal, in the first bush, would undo every pick);
+Ranger Mike is cut off when the next card asks its question, so the whole fact is heard in the Field
+Guide; the name choices are still text only (reading them aloud needs recordings on George's Mac).
+
+## Done criteria
+
+- [ ] `npm test`: all pass, including: naming the cardinal, anole, or squirrel in the Backyard changes the
+  explorer, and nowhere else; each power reaches stars the explorer can't; a hit takes the power and no
+  heart, the next hit takes a heart; the voice keeps going when the card closes in the Backyard and
+  stops on other trails; a replay offers the found animals.
+- [ ] Each new rule's test seen failing with the rule broken, then passing again.
+- [ ] A real browser plays the Backyard on desktop and phone with no page errors; screenshots looked at.
+
+## Attempt log
+
+- 2026-12-22, rules: `tests/powers.test.js` failed first (no `src/powers.js`), then passed. The Backyard
+  grew from 6,500 to 18,200 long: about 70 s of running instead of 24 s, 5 s between bushes and 10 s after
+  each power's bush. Backyard only; the other five trails keep their layout.
+- Screens: 5 older screen tests failed, as they should, since replaying the Backyard now asks who to be;
+  the tests answer it now. The first card in the Backyard is the cardinal, so its words changed too.
+- First look at real screenshots found two problems. Animals picked for a replay started under the walk
+  buttons (they start farther along now). Holding jump as the squirrel missed most branches: its leap is
+  269 long and the branches were 370 apart. Now 265 apart: from 61 starting points, holding jump lands on
+  5.1 of 6 on average and never fewer than 3.
+- Broke 19 rules one at a time in a scratch copy (no flapping, no ceiling, no clinging, hit takes a heart,
+  powers in the woods, voice stops, no picker, and so on): the tests failed for every one.

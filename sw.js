@@ -1,4 +1,4 @@
-const CACHE = "wildlife-habitats-v14";
+const CACHE = "wildlife-habitats-v15";
 const FILES = [
   "./",
   "./index.html",
@@ -10,6 +10,7 @@ const FILES = [
   "./src/animals-swamp.js",
   "./src/animals-woods.js",
   "./src/animals.js",
+  "./src/buddies-view.js",
   "./src/card-view.js",
   "./src/choices-view.js",
   "./src/choices.js",
@@ -31,6 +32,7 @@ const FILES = [
   "./src/paint-cicada.js",
   "./src/paint-course.js",
   "./src/paint-explorer.js",
+  "./src/paint-form.js",
   "./src/paint-frogs.js",
   "./src/paint-hazards.js",
   "./src/paint-hiding.js",
@@ -49,10 +51,11 @@ const FILES = [
   "./src/places.js",
   "./src/players-view.js",
   "./src/players.js",
+  "./src/powers.js",
   "./src/real-photos.js",
-  "./src/seen-card.js",
   "./src/render.js",
   "./src/scenery.js",
+  "./src/seen-card.js",
   "./src/sound.js",
   "./src/trail.js",
   "./src/voice.js",

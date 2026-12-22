@@ -1,4 +1,4 @@
-// Draws the obstacle course on the path: logs to jump over (driftwood on the beach), the stars not
+// Draws the obstacle course on the path: trees with a branch to stand on, logs to jump over (driftwood on the beach), the stars not
 // caught yet, bobbing and twinkling, and the goal flag at the end, which goes up when reached.
 import { GROUND } from "./scenery.js";
 import { EDGE } from "./trail.js";
@@ -8,6 +8,7 @@ const DRIFTWOOD = { bark: "#a39580", dark: "#7f735f", end: "#e3d6bd", ring: "#b4
 
 export function paintCourse(context, walk, seen) {
   const wood = walk.place.theme === "gulf" ? DRIFTWOOD : WOOD;
+  for (const deck of walk.place.decks) if (seen(deck.x, deck.w)) paintBranchTree(context, deck);
   for (const log of walk.place.logs) if (seen(log.x, log.w)) paintLog(context, log, wood);
   walk.place.stars.forEach((star, index) => {
     if (!walk.stars.has(index) && seen(star.x, 30)) paintStar(context, star.x, GROUND.path - star.y, walk.time + index * 0.7);
@@ -17,6 +18,50 @@ export function paintCourse(context, walk, seen) {
     const raised = walk.endedAt === null ? 0 : Math.min(1, (walk.time - walk.endedAt) / 0.8);
     paintGoalFlag(context, goal, raised, walk.time);
   }
+}
+
+// A tree beside the path with a flat, leafy branch across its top to stand on.
+function paintBranchTree(context, { x, w, h }) {
+  const base = GROUND.pathTop + 12;
+  const top = GROUND.path - h;
+  context.fillStyle = "rgba(40,50,30,.25)";
+  context.beginPath();
+  context.ellipse(x, base + 2, 46, 8, 0, 0, Math.PI * 2);
+  context.fill();
+  context.fillStyle = "#7a5230";
+  context.beginPath();
+  context.moveTo(x - 34, base);
+  context.quadraticCurveTo(x - 20, base - 60, x - 21, top + 20);
+  context.lineTo(x + 21, top + 20);
+  context.quadraticCurveTo(x + 20, base - 60, x + 34, base);
+  context.fill();
+  context.strokeStyle = "#5a3a20";
+  context.lineWidth = 3;
+  context.lineCap = "round";
+  for (const [dx, from, to] of [[-9, 30, 90], [6, 55, 130], [-5, 125, 180]]) {
+    context.beginPath();
+    context.moveTo(x + dx, base - from);
+    context.lineTo(x + dx + 1, base - to);
+    context.stroke();
+  }
+  // Leaves hang under the branch, so its top reads as something to stand on.
+  const puffs = Math.round(w / 38);
+  for (const [color, drop, r] of [["#3f7a34", 26, 27], ["#5a9a45", 12, 22]]) {
+    context.fillStyle = color;
+    for (let index = 0; index <= puffs; index++) {
+      context.beginPath();
+      context.arc(x - w / 2 + index * w / puffs, top + drop + (index % 2) * 7, r, 0, Math.PI * 2);
+      context.fill();
+    }
+  }
+  context.fillStyle = "#8a5f38";
+  context.beginPath();
+  context.roundRect(x - w / 2 - 14, top, w + 28, 15, 7);
+  context.fill();
+  context.fillStyle = "#86c05f";
+  context.beginPath();
+  context.roundRect(x - w / 2 - 14, top - 3, w + 28, 8, 4);
+  context.fill();
 }
 
 // A tall pole with a gold ball on top, and a green star flag low on it that rises once `raised` goes

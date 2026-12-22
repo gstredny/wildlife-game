@@ -388,6 +388,34 @@ button:focus-visible, a:focus-visible, select:focus-visible { outline: 3px solid
 .choice-button.wrong { opacity: 0.35; box-shadow: none; animation: wiggle 0.4s; }
 @keyframes wiggle { 25% { transform: translateX(-8px); } 75% { transform: translateX(8px); } }
 
+/* What the child can do now, on the card of an animal they just turned into. */
+.card-words .card-power {
+  padding: 8px 14px;
+  border-radius: 14px;
+  background: var(--sun);
+  color: var(--ink);
+  font-weight: 800;
+}
+.guessing .card-power { display: none; }
+/* Who do you want to be?: the explorer and each power animal, as big picture buttons. */
+.buddies-list { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-top: 8px; }
+.buddy {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  padding: 12px 8px;
+  border: 0;
+  border-radius: 20px;
+  background: var(--cream);
+  color: var(--ink);
+  box-shadow: 0 5px 0 var(--sun-dark);
+}
+.buddy:active { transform: translateY(3px); box-shadow: 0 2px 0 var(--sun-dark); }
+.buddy canvas { width: 100%; max-width: 200px; aspect-ratio: 4 / 3; }
+.buddy strong { font-size: clamp(15px, 2.8vmin, 20px); line-height: 1.15; text-align: center; }
+.buddy span { font-size: 15px; font-weight: 700; color: #8a5a2b; }
+.buddy:disabled { opacity: 0.5; box-shadow: none; }
+
 /* Players: one row per player, with their level, count and latest finds, and Remove (tap twice). */
 .players-list { display: grid; gap: 10px; margin: 12px 0 16px; }
 .player-row {
@@ -480,7 +508,8 @@ button:focus-visible, a:focus-visible, select:focus-visible { outline: 3px solid
 }
 .guide-hint { margin: 12px 0 0; font-size: 16px; min-height: 1.3em; }
 
-.ranger-panel { width: min(100%, 460px); text-align: center; }
+.ranger-panel { width: min(100%, 520px); text-align: center; }
+.ranger-panel .start-actions { flex-wrap: wrap; }
 .badge {
   width: 120px;
   height: 120px;
@@ -527,6 +556,10 @@ button:focus-visible, a:focus-visible, select:focus-visible { outline: 3px solid
   .guide-slot.seen::after { width: 22px; height: 22px; font-size: 12px; top: 3px; right: 3px; }
   .card-photo .card-seen figcaption { font-size: 10px; padding: 2px 4px; }
   .guide-panel h2 { font-size: 26px; margin-bottom: 10px; }
+  .ranger-panel { padding: 12px 16px; }
+  .ranger-panel .badge { width: 72px; height: 72px; margin-bottom: 4px; }
+  .ranger-panel .badge span { font-size: 38px; }
+  .buddy { padding: 6px; border-radius: 16px; }
 }
 
 /* Tall, narrow screens: photo on top. */
@@ -535,7 +568,7 @@ button:focus-visible, a:focus-visible, select:focus-visible { outline: 3px solid
   .place-go { justify-self: start; }
   .place-blurb { display: none; }
   .card-panel { grid-template-columns: 1fr; }
-  .guide-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .guide-grid, .buddies-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
 /* Shorter screens, like a tablet held sideways: drop the intro line so all six places fit. */

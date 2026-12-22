@@ -24,12 +24,13 @@ function paintBird(c, size, time, state, bird) {
   const tail = bird.tail ?? 0.4;
   shape(c, [[-0.17, -0.37], [-tail - 0.25, -0.16], [-tail - 0.05, -0.06], [-0.07, -0.25]], bird.wing);
   if (bird.fork) shape(c, [[-0.2, -0.35], [-1.3, 0.03], [-0.87, -0.21]], '#3b4a57');
-  for (const dx of [-0.12, 0.13]) {
+  if (state.flying) paintWing(c, bird, state.flap, 0.09, true);
+  else for (const dx of [-0.12, 0.13]) {
     const step = state.walking ? Math.sin(time * 9 + dx * 12) * 0.09 : 0;
     line(c, [[dx, -0.3], [dx + step, -0.07], [dx + step + 0.12, -0.02]], '#695849');
   }
   oval(c, 0, -0.46, 0.33, 0.3, bird.body, -0.2);
-  oval(c, -0.04, -0.44, 0.26, 0.17, bird.wing, -0.25);
+  if (!state.flying) oval(c, -0.04, -0.44, 0.26, 0.17, bird.wing, -0.25);
   if (bird.hover) {
     oval(c, -0.08, -0.66, 0.32, 0.09, '#c1d8d8', Math.sin(time * 32) * 0.8 - 0.7);
   }
@@ -45,7 +46,20 @@ function paintBird(c, size, time, state, bird) {
   shape(c, [[0.38, -0.77], [0.4 + (bird.bill ?? 0.16), -0.72], [0.38, -0.67]], bird.beak ?? '#576153');
   if (bird.yellowEye) oval(c, 0.3, -0.78, 0.045, 0.045, '#f3d861');
   eye(c, 0.3, -0.78, time);
+  if (state.flying) paintWing(c, bird, state.flap, -0.03, false);
   c.restore();
+}
+
+// An open wing in flight, hinged on the shoulder: `flap` 1 is all the way up and -1 all the way down.
+// The far wing sits behind the body, a shade darker.
+function paintWing(c, bird, flap, x, far) {
+  const at = (dx, dy) => [x + dx, -0.5 - dy * flap];
+  const edge = [at(0.17, 0), at(0.1, 0.52), at(-0.22, 0.98), at(-0.62, 1.02), at(-0.58, 0.8), at(-0.46, 0.62), at(-0.42, 0.42), at(-0.28, 0.26), at(-0.24, 0)];
+  shape(c, edge, bird.wing);
+  if (far) return shape(c, edge, 'rgba(20,20,30,.28)');
+  // Long feathers, and a brighter shoulder.
+  for (const [dx, dy] of [[-0.56, 0.94], [-0.5, 0.74], [-0.4, 0.54]]) line(c, [at(-0.06, 0.12), at(dx, dy)], 'rgba(20,20,30,.22)', 0.025);
+  shape(c, [at(0.17, 0), at(0.1, 0.5), at(-0.12, 0.42), at(-0.2, 0)], bird.body);
 }
 export const SONGBIRD_PAINTERS = Object.fromEntries(Object.entries(BIRDS).map(([kind, bird]) =>
   [kind, (c, size, time, state = {}) => paintBird(c, size, time, state, bird)]));

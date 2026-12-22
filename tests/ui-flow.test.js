@@ -7,7 +7,8 @@ import { ANIMALS } from '../src/animals.js';
 import { LEVELS } from '../src/levels.js';
 import { GUESSES } from '../src/lines.js';
 import { PLACES, placeKinds } from '../src/places.js';
-import { createWalk } from '../src/trail.js';
+import { POWERS } from '../src/powers.js';
+import { createWalk, WALK_SPEED } from '../src/trail.js';
 import { carefulJump } from './careful.js';
 
 class Element {
@@ -52,7 +53,13 @@ const timers = new Map();
 let timerId = 0;
 const saved = new Map();
 let now = performance.now();
+// A device voice that is always talking, so a stop shows up as a cancel.
+const voiceLog = [];
+class Utterance { constructor(text) { this.text = text; } }
 const globals = {
+  speechSynthesis: { speaking: true, pending: false, getVoices: () => [], addEventListener() {},
+    speak: line => voiceLog.push(line.text), cancel: () => voiceLog.push('cancel') },
+  SpeechSynthesisUtterance: Utterance,
   document: { getElementById: $, createElement: tag => new Element(tag),
     querySelectorAll: () => ['voice-button', 'start-voice-button'].map($), addEventListener() {} },
   navigator: { onLine: false }, localStorage: { getItem: key => saved.get(key), setItem: (key, value) => saved.set(key, value) },
@@ -70,12 +77,19 @@ const frame = () => { now += 50; frames.shift()(now); };
 const flush = () => { for (const [id, callback] of timers) { timers.delete(id); callback(); } };
 const key = (type, value) => { for (const callback of events[type] ?? []) callback({ key: value, preventDefault() {} }); };
 const click = id => $(id).trigger('click');
+// Starts a level from the map or the cheer, as the explorer when it asks who to be.
+const start = (key, as = 'explorer') => {
+  click(`place-${key}`);
+  if (!$('buddies').hidden) click(`buddy-${as}`);
+};
 // Taps the right name on the animal card.
 const pickRight = () => $('card-choices').children.find(choice => choice.textContent === $('card-name').textContent).trigger('click');
 const paws = () => $('hud-paws').attributes['aria-label'];
 // The big name buttons on the home screen, and the one picked.
 const names = () => $('player-names').children.map(button => button.textContent);
 const currentName = () => $('player-names').children.find(button => button.classList.contains('current'))?.textContent;
+// Frames of 50 ms to finish a level in: twice as long as running through it takes.
+const budgetFor = place => Math.round(place.length / WALK_SPEED * 20 * 2);
 // One frame of play with the arrow keys, running right, careful or careless (see careful.js).
 function play(careful) {
   key(carefulJump(game.currentWalk(), careful) ? 'keydown' : 'keyup', 'ArrowUp');
@@ -96,12 +110,12 @@ try {
   });
 
   test('a delayed camera card cannot interrupt a newly started level', () => {
-    click(`place-${level1}`);
+    start(level1);
     for (let i = 0; i < 80 && timers.size === 0; i++) {
       key('keydown', 'ArrowRight'); key('keydown', 'ArrowUp'); frame();
     }
     assert.ok(timers.size > 0, 'reaching the first hiding spot queued its card');
-    click('home-button'); click(`place-${level1}`); flush();
+    click('home-button'); start(level1); flush();
     assert.equal($('hud-place').textContent, PLACES[level1].name);
     assert.equal($('hud-level').textContent, 'Level 1');
     assert.equal($('card').hidden, true);
@@ -109,7 +123,7 @@ try {
   });
 
   test('an animal card asks what it is, with three names to pick from', () => {
-    click(`place-${level1}`); frame();
+    start(level1); frame();
     const total = placeKinds(PLACES[level1]).length;
     assert.equal(paws(), `0 of ${total} animals named`);
     for (let i = 0; i < 300 && timers.size === 0; i++) {
@@ -131,7 +145,7 @@ try {
     assert.ok($('card').classList.contains('guessing'), 'a wrong name tells nothing');
     choices.find(choice => choice.textContent === answer).trigger('click');
     assert.ok(!$('card').classList.contains('guessing'));
-    assert.equal($('card-kicker').textContent, "That's right!", 'found in the test before, so not new');
+    assert.equal($('card-kicker').textContent, "That's right! Now it's you!", 'the first bush holds the cardinal');
     assert.equal(paws(), `0 of ${total} animals named`, 'a gold paw takes the right name on the first try');
     assert.equal(timers.size, 0, 'the card waits for the tap, with no timer');
     click('card-close');
@@ -142,7 +156,7 @@ try {
     assert.equal($('card-name').textContent, answer);
     assert.equal($('card-choices').children.length, 3);
     pickRight();
-    assert.equal($('card-kicker').textContent, "That's right!");
+    assert.equal($('card-kicker').textContent, "That's right! Now it's you!");
     assert.equal(paws(), `1 of ${total} animals named`);
     assert.equal($('hud-paws').children[0].textContent, '🐾', 'one gold paw');
     assert.equal($('hud-paws').children[1].textContent, '🐾'.repeat(total - 1), 'the rest still to earn');
@@ -155,13 +169,13 @@ try {
     assert.equal($('card-kicker').textContent, "That's right! A new animal!");
     assert.equal(paws(), `2 of ${total} animals named`);
     click('card-close'); click('home-button');
-    click(`place-${level1}`);
+    start(level1);
     assert.equal(paws(), `0 of ${total} animals named`, 'each walk earns its paws again');
     click('home-button');
   });
 
   test('a hit costs a heart, losing all three is game over, and Try again starts at the last bush', () => {
-    click(`place-${level1}`);
+    start(level1);
     assert.equal($('hud-lives').textContent, '❤️❤️❤️');
     for (let i = 0; i < 4000 && $('gameover').hidden; i++) {
       frame();
@@ -185,14 +199,14 @@ try {
   });
 
   test('beating each level opens the next, through to Master Ranger, with every find kept', () => {
-    click(`place-${level1}`);
+    start(level1);
     LEVELS.forEach((habitat, index) => {
       const place = PLACES[habitat];
       const next = LEVELS[index + 1];
       assert.equal($('hud-place').textContent, place.name);
       assert.equal($('hud-level').textContent, `Level ${index + 1}`);
       let budget = 0;
-      while (budget++ < 1400) {
+      while (budget++ < budgetFor(place)) {
         frame();
         if (!$('card').hidden) { pickRight(); click('card-close'); continue; }
         if (!$('ranger').hidden) {
@@ -200,6 +214,7 @@ try {
           const cheer = `You found all ${total} animals and caught \\d+ of ${place.stars.length} stars! You named ${total} of ${total} on the first try!`;
           assert.equal(JSON.parse(saved.get('wildlife-players-v1')).list.Explorer.level, index + 2, 'the next level is saved at the flag');
           assert.equal($('ranger-place').textContent, `Level ${index + 1} · ${place.name}`);
+          assert.equal($('ranger-again').hidden, place.powers.length === 0, `${place.name}: Play as an animal`);
           if (next) {
             assert.match($('ranger-message').textContent, new RegExp(`^${cheer} A new trail opened: ${PLACES[next].name}!$`));
             assert.equal($('ranger-title').textContent, 'Junior Ranger!');
@@ -222,7 +237,7 @@ try {
         assert.equal($('gameover').hidden, true, `${place.name}: the careful player lost every heart`);
         play(true);
       }
-      assert.ok(budget < 1400, `${place.name} did not complete`);
+      assert.ok(budget < budgetFor(place), `${place.name} did not complete`);
     });
     assert.equal($('collection-count').textContent, '60 of 60 animals in your Field Guide');
     assert.equal(JSON.parse(saved.get('wildlife-players-v1')).list.Explorer.found.length, 60);
@@ -322,7 +337,7 @@ try {
     assert.equal(cardinal().classList.contains('seen'), false, 'no sticker for a photo that was not kept');
     click('guide-close');
     // On the trail, the card has no camera button and no polaroid.
-    click(`place-${level1}`); frame();
+    start(level1); frame();
     for (let i = 0; i < 300 && timers.size === 0; i++) {
       key('keydown', 'ArrowRight'); key('keydown', 'ArrowUp'); frame();
     }
@@ -331,6 +346,85 @@ try {
     assert.equal($('card-seen-button').hidden, true, 'no camera button on the trail');
     assert.equal($('card-seen').hidden, true);
     click('card-close');
+    click('home-button');
+  });
+
+  // Plays on to the next card, answers it, and returns the animal's kind with the card still open.
+  function nextCard() {
+    for (let i = 0; i < 900 && $('card').hidden; i++) {
+      if (timers.size) { flush(); continue; }
+      play(true); frame();
+    }
+    assert.equal($('card').hidden, false, 'a card came up');
+    pickRight();
+    return Object.keys(ANIMALS).find(kind => ANIMALS[kind].name === $('card-name').textContent);
+  }
+
+  test('naming the cardinal in the Backyard turns the child into it, ready to fly', () => {
+    start(level1);
+    assert.equal(game.currentWalk().form, null);
+    assert.equal(nextCard(), 'cardinal');
+    assert.equal(game.currentWalk().form, 'cardinal');
+    assert.equal($('card-power').hidden, false);
+    assert.equal($('card-power').textContent, POWERS.cardinal.how);
+    assert.equal($('card-close').textContent, POWERS.cardinal.go);
+    click('card-close');
+    key('keydown', 'ArrowUp');
+    for (let i = 0; i < 40; i++) frame();
+    assert.ok(game.currentWalk().y > 300, 'holding jump flies');
+    key('keyup', 'ArrowUp');
+    assert.equal(nextCard(), 'blueJay');
+    assert.equal(game.currentWalk().form, 'cardinal', 'still the cardinal after an animal with no power');
+    assert.equal($('card-kicker').textContent, "That's right!", 'found before, so not new');
+    assert.equal($('card-power').hidden, true);
+    assert.equal($('card-close').textContent, 'Keep exploring');
+    click('card-close'); click('home-button');
+  });
+
+  test('the Backyard asks who to be once a power animal is found; other trails do not', () => {
+    click(`place-${level1}`);
+    assert.equal($('buddies').hidden, false);
+    assert.equal(game.currentWalk(), null, 'nothing starts before the pick');
+    assert.deepEqual($('buddies-list').children.map(button => button.id),
+      ['buddy-explorer', 'buddy-cardinal', 'buddy-anole', 'buddy-squirrel']);
+    click('buddy-squirrel');
+    assert.equal(game.currentWalk().form, 'squirrel');
+    assert.ok(game.currentWalk().x >= 380, 'in sight, not under the walk buttons');
+    assert.equal(nextCard(), 'cardinal');
+    assert.equal(game.currentWalk().form, 'squirrel', 'the pick stays');
+    click('card-close'); click('home-button');
+    click('place-woods');
+    assert.equal($('buddies').hidden, true);
+    assert.equal($('hud-place').textContent, PLACES.woods.name);
+    assert.equal(nextCard(), 'squirrel');
+    assert.equal(game.currentWalk().form, null, 'no powers in the woods yet');
+    click('card-close'); click('home-button');
+  });
+
+  test('an animal not found yet cannot be picked', () => {
+    $('player-names').children.find(button => button.textContent === 'Emma').trigger('click');
+    start(level1);
+    assert.equal(game.currentWalk().form, null, 'a first play starts straight away');
+    nextCard(); click('card-close'); click('home-button');
+    click(`place-${level1}`);
+    assert.equal($('buddy-cardinal').disabled, undefined);
+    assert.equal($('buddy-anole').disabled, true);
+    assert.equal($('buddy-squirrel').disabled, true);
+    click('buddies-close');
+    assert.equal($('start').hidden, false, 'back to the trail map');
+    $('player-names').children.find(button => button.textContent === 'Explorer').trigger('click');
+  });
+
+  test('Ranger Mike keeps talking when the card closes in the Backyard, and stops on the other trails', () => {
+    start(level1); nextCard();
+    voiceLog.length = 0;
+    click('card-close');
+    assert.deepEqual(voiceLog, [], 'nothing stopped the voice');
+    click('home-button');
+    click('place-woods'); nextCard();
+    voiceLog.length = 0;
+    click('card-close');
+    assert.ok(voiceLog.includes('cancel'), 'the voice stops with the card');
     click('home-button');
   });
 

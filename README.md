@@ -54,6 +54,13 @@ there, hopping over logs on the way.
 - **Find and name the animals.** Every animal hides in a rustling bush with a bouncing **?** over it,
   on every walk, even ones already in your Field Guide. Walk into the bush: the animal comes out, the
   camera flashes, and its card asks you to pick its name.
+- **Be the animal (Backyard Safari).** Name the cardinal, the green anole, or the fox squirrel and you
+  turn into it. The cardinal flies while jump is held and glides down after; the anole climbs a tree
+  while jump is held and clings when you let go; the squirrel makes giant leaps from branch to branch.
+  Each reaches stars the explorer can't. A hit takes the power instead of a heart. Once one of them is in
+  your Field Guide, playing the Backyard again asks **Who do you want to be?**; the animal you pick stays
+  until a hit. The Backyard is longer than the other trails, and Ranger Mike keeps talking after the card
+  closes, so there is more playing than stopping. The rules are in `src/powers.js`.
 - **Earn the paw prints.** The top bar has a paw print for each animal in the level. Name an animal
   right on the first try and its paw turns gold. The Junior Ranger cheer says how many you named.
 - **Dodge what comes at you.** Each place sends something along the path: mosquitoes on the Swamp
@@ -158,7 +165,10 @@ reached it, saves screenshots in `screenshots/`, checks the cheer names the next
 known card, reloads offline, and checks the level shows as beaten on the map. The zoo page draws
 still, walking, alert, and small poses with the tap boxes.
 
-Current verification (2026-10-01): `npm test` **80 passed, 0 failed, 0 skipped**;
+Being an animal (2026-12-22): `npm test` **118 passed, 0 failed, 0 skipped**; `browser-walk.mjs` passed the
+Backyard on desktop and phone. See [tasks/010-be-the-animal.md](tasks/010-be-the-animal.md).
+
+Earlier, all trails (2026-10-01): `npm test` 80 passed, 0 failed, 0 skipped;
 `node tools/browser-habitats.mjs desktop phone` passed 12 of 12 runs (all 60 animals, every level beaten
 with the next trail named, no page errors; the phone Katy Prairie run hung once in the batch and passed
 when run again). See [tasks/006-trail-map.md](tasks/006-trail-map.md).
