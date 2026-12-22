@@ -26,7 +26,7 @@ const RISE = 340; // its fastest climb
 const GLIDE = 900; // the gentle pull down on open wings
 const SINK = 230; // its fastest glide down
 const CLIMB = 260; // how fast a climber goes up a trunk
-const TRUNK = 32; // how close to the middle of a trunk a climber can hold on
+const TRUNK = SPOT + 10; // how close to a trunk a climber can grab it: from where an animal's card closes
 
 // `y` is how high the explorer's feet are above the path; `found` is the player's Field Guide and
 // `met` the animals that came out on this walk; `stars` holds the stars caught on this walk;
@@ -143,7 +143,7 @@ export function stepWalk(walk, dt, move = 0, held = false) {
 
 // The top of what the explorer stands on at `x`: a log, a branch below their feet, or the path (0).
 // Branches are passed through from below and land on from above.
-function floorAt(walk, x) {
+export function floorAt(walk, x) {
   const logs = walk.place.logs.filter(log => Math.abs(log.x - x) < log.w / 2 + HALF);
   const branches = walk.place.decks.filter(deck => walk.y >= deck.h && Math.abs(deck.x - x) < deck.w / 2);
   return Math.max(0, ...[...logs, ...branches].map(({ h }) => h));
@@ -160,6 +160,7 @@ function climb(walk, dt, direction, held) {
   if (!walk.climbing) return;
   walk.target = null;
   walk.vy = 0;
+  walk.x += Math.max(-CLIMB * dt, Math.min(CLIMB * dt, trunk.x - walk.x)); // hugs the trunk
   if (held) walk.y = Math.min(walk.y + CLIMB * dt, trunk.h);
   if (walk.y === trunk.h) walk.climbing = false;
 }
@@ -177,8 +178,9 @@ function fall(walk, dt, held) {
   else if (held && walk.vy < RISE) walk.vy = Math.min(walk.vy + FLAP * dt, RISE);
   else walk.vy = Math.max(walk.vy - GLIDE * dt, -SINK);
   walk.y += walk.vy * dt;
-  if (walk.y > CEILING) {
-    walk.y = CEILING;
+  const ceiling = powerOf(walk)?.ceiling ?? CEILING;
+  if (walk.y > ceiling) {
+    walk.y = ceiling;
     walk.vy = 0;
   }
   if (walk.y <= floor) {

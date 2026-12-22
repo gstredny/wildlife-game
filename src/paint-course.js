@@ -8,7 +8,7 @@ const DRIFTWOOD = { bark: "#a39580", dark: "#7f735f", end: "#e3d6bd", ring: "#b4
 
 export function paintCourse(context, walk, seen) {
   const wood = walk.place.theme === "gulf" ? DRIFTWOOD : WOOD;
-  for (const deck of walk.place.decks) if (seen(deck.x, deck.w)) paintBranchTree(context, deck);
+  for (const deck of walk.place.decks) if (!deck.home && seen(deck.x, deck.w)) paintBranchTree(context, deck, GROUND.pathTop + 12);
   for (const log of walk.place.logs) if (seen(log.x, log.w)) paintLog(context, log, wood);
   walk.place.stars.forEach((star, index) => {
     if (!walk.stars.has(index) && seen(star.x, 30)) paintStar(context, star.x, GROUND.path - star.y, walk.time + index * 0.7);
@@ -20,9 +20,8 @@ export function paintCourse(context, walk, seen) {
   }
 }
 
-// A tree beside the path with a flat, leafy branch across its top to stand on.
-function paintBranchTree(context, { x, w, h }) {
-  const base = GROUND.pathTop + 12;
+// A tree with a flat, leafy branch across its top to stand on, and its roots at `base`.
+export function paintBranchTree(context, { x, w, h }, base) {
   const top = GROUND.path - h;
   context.fillStyle = "rgba(40,50,30,.25)";
   context.beginPath();

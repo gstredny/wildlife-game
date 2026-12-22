@@ -165,7 +165,7 @@ reached it, saves screenshots in `screenshots/`, checks the cheer names the next
 known card, reloads offline, and checks the level shows as beaten on the map. The zoo page draws
 still, walking, alert, and small poses with the tap boxes.
 
-Being an animal (2026-12-22): `npm test` **119 passed, 0 failed, 0 skipped**; `browser-walk.mjs` passed the
+Being an animal (2026-12-22): `npm test` **124 passed, 0 failed, 0 skipped**; `browser-walk.mjs` passed the
 Backyard on desktop and phone. See [tasks/010-be-the-animal.md](tasks/010-be-the-animal.md).
 
 Earlier, all trails (2026-10-01): `npm test` 80 passed, 0 failed, 0 skipped;

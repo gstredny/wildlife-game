@@ -52,6 +52,6 @@ test('every animal has a drawing and a finite, usable tap box in its assigned la
     assert.ok(box.left < box.right && box.top < 0, animal.kind);
     assert.ok(Number.isFinite(baseY(animal)));
     assert.ok(['back', 'tree', 'air', 'perch'].includes(animal.lane));
-    if (animal.lane === 'tree') assert.ok(place.trees.includes(animal.x));
+    if (animal.lane === 'tree') assert.ok(place.trees.includes(animal.x) || place.decks.some(deck => deck.home && deck.x === animal.x));
   }
 });

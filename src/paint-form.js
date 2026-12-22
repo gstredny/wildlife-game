@@ -2,11 +2,12 @@
 // Feet at (0, 0), facing right. Also the puff of smoke when the child changes.
 import { PAINTERS } from "./painters.js";
 import { powerOf } from "./powers.js";
+import { floorAt } from "./trail.js";
 
 export function paintForm(context, walk) {
-  const { form, time, vy, y, climbing, moving } = walk;
+  const { form, time, vy, x, y, climbing, moving } = walk;
   const { size, fly } = powerOf(walk);
-  const aloft = vy !== 0;
+  const aloft = vy !== 0 || y > floorAt(walk, x); // a flier hovers at its ceiling
   if (climbing) {
     // Head up, belly to the trunk.
     context.translate(size * 0.29, -size * 0.55);
@@ -19,9 +20,9 @@ export function paintForm(context, walk) {
     context.rotate(Math.max(-0.45, Math.min(0.35, -vy / (fly ? 900 : 2200))));
     context.translate(0, size * 0.45);
   }
-  const flying = fly && (aloft || y > 0 && moving);
-  // Quick beats going up; wings held out on the way down.
-  const flap = vy > 0 ? Math.sin(time * 22) : 0.55 + Math.sin(time * 5) * 0.12;
+  const flying = fly && aloft;
+  // Quick beats going up and hovering; wings held out on the way down.
+  const flap = vy >= 0 ? Math.sin(time * 22) : 0.55 + Math.sin(time * 5) * 0.12;
   PAINTERS[form](context, size, time, { walking: moving, flying, flap });
 }
 

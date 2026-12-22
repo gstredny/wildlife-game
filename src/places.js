@@ -74,7 +74,8 @@ function makePlace(key, habitat) {
       ? { roam: 35, period: 17 + index % 5 * 3 } : {})
   }));
   const length = animals.at(-1).x + 650;
-  const trees = [...new Set([
+  // Where children can be a climber, every tree is one to climb (see course.js), not only scenery.
+  const trees = powers.length ? [] : [...new Set([
     ...(key === 'gulf' || key === 'prairie' ? [] : [280, length - 300]),
     ...animals.filter(animal => animal.lane === 'tree').map(animal => animal.x),
     ...(key === 'woods' ? animals.map(animal => animal.x - 140) : [])

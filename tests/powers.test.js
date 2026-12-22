@@ -2,9 +2,11 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { cycle, FALL, hazardAt, HAZARDS } from "../src/hazards.js";
+import { viewFor } from "../src/layout.js";
 import { PLACES } from "../src/places.js";
+import { GROUND } from "../src/scenery.js";
 import { become, POWERS } from "../src/powers.js";
-import { CEILING, createWalk, jump, LIVES, SAFE, stepWalk, tryAgain, WALK_SPEED } from "../src/trail.js";
+import { CEILING, createWalk, jump, LIVES, SAFE, SPOT, stepWalk, tryAgain, WALK_SPEED } from "../src/trail.js";
 
 const backyard = PLACES.backyard;
 const at = kind => backyard.animals.find(animal => animal.kind === kind).x;
@@ -45,7 +47,8 @@ test("only the Backyard turns children into animals so far, and only three of th
 test("the cardinal flies while jump is held, glides down after, and stays on the screen", () => {
   const walk = walkAs("cardinal");
   const highest = play(walk, 4);
-  assert.equal(highest, CEILING, "up to the ceiling and no higher");
+  assert.equal(highest, POWERS.cardinal.ceiling, "up to its ceiling and no higher");
+  assert.ok(highest <= CEILING);
   const y = walk.y;
   play(walk, 0.5, () => false);
   assert.ok(walk.y < y && walk.y > y - 200, `glides rather than drops (${Math.round(y - walk.y)} down in half a second)`);
@@ -67,6 +70,15 @@ test("the cardinal catches the sky stars, and the explorer can't", () => {
   assert.equal(caught(child, sky), 0);
 });
 
+test("a child who just holds jump as the cardinal, as the card says to, flies through most of the sky stars", () => {
+  const sky = star => star.y > 330;
+  const total = backyard.stars.filter(star => sky(star) && star.x < at("blueJay")).length;
+  const walk = walkAs("cardinal");
+  play(walk, 9);
+  assert.ok(caught(walk, sky) >= total * 0.6, `caught ${caught(walk, sky)} of ${total}`);
+  assert.ok(caught(walk, sky) < total, "with some left for a child who steers");
+});
+
 test("the anole climbs a tree while jump is held, clings when it is let go, and stands on the branch", () => {
   const deck = backyard.decks.find(each => each.x > at("anole"));
   const walk = walkAs("anole", deck.x - 10);
@@ -80,6 +92,35 @@ test("the anole climbs a tree while jump is held, clings when it is let go, and 
   assert.equal(walk.climbing, false);
   play(walk, 0.1, () => false);
   assert.equal(walk.y, deck.h, "and it can walk along it");
+});
+
+test("the anole can climb the tree it was found in, right where its card closes, by holding jump alone", () => {
+  for (const side of [-1, 1]) {
+    const walk = walkAs("anole", at("anole") + side * (SPOT - 1));
+    const highest = play(walk, 2, () => true, 0);
+    assert.ok(highest > 255, `up on the branch, coming from ${side < 0 ? "the left" : "the right"} (${Math.round(highest)})`);
+    assert.equal(caught(walk, star => star.x === at("anole")), 1, "and the star over it, still holding jump");
+  }
+});
+
+test("every tree standing in the Backyard can be climbed", () => {
+  assert.deepEqual(backyard.trees, [], "no tree that is only scenery");
+  for (const deck of backyard.decks) {
+    const walk = walkAs("anole", deck.x - 20);
+    play(walk, 2, each => each.y < deck.h, 0);
+    assert.equal(walk.y, deck.h, `the tree at ${deck.x}`);
+  }
+});
+
+test("on a phone held upright the child is above the walk buttons, and sideways nothing moves", () => {
+  // The buttons are 96 px tall, 34 px up on an iPhone with no home button.
+  for (const [width, height] of [[375, 548], [390, 664], [390, 844], [430, 932]]) {
+    const view = viewFor(width, height, 0, 0, true);
+    const feet = height - (GROUND.path - view.top) * view.scale;
+    assert.ok(feet >= 130, `${width}x${height}: feet ${Math.round(feet)} px up`);
+    assert.ok((GROUND.path - 600 - view.top) * view.scale > 0, "with room to fly");
+  }
+  assert.deepEqual(viewFor(844, 390, 0, 0, true), viewFor(844, 390, 0, 0));
 });
 
 test("letting go of a trunk by walking away drops the anole back to the path", () => {
@@ -185,12 +226,14 @@ test("Try again starts as the explorer, and animals still hop logs on a walk to 
   walk.lives = 0;
   tryAgain(walk);
   assert.equal(walk.form, null);
-  for (const kind of backyard.powers) {
-    const [log] = backyard.logs;
-    const tapped = walkAs(kind, log.x - 200);
-    tapped.target = { x: log.x + 200, animal: null };
-    for (let frame = 0; frame < 60 * 5 && tapped.target; frame++) stepWalk(tapped, 1 / 60);
-    assert.equal(tapped.x, log.x + 200, kind);
+  for (const kind of backyard.powers) for (const log of backyard.logs) for (const way of [-1, 1]) {
+    const tapped = walkAs(kind, log.x - way * 200);
+    tapped.target = { x: log.x + way * 200, animal: null };
+    for (let frame = 0; frame < 60 * 5 && tapped.target; frame++) {
+      tapped.safe = 9;
+      stepWalk(tapped, 1 / 60);
+    }
+    assert.equal(tapped.x, log.x + way * 200, `${kind} over the log at ${log.x}`);
   }
 });
 
@@ -214,7 +257,8 @@ test("a new power gets time to be enjoyed: no hazard comes near its bush or the 
 
 test("trees and stars keep clear of the bushes and the goal flag", () => {
   for (const deck of backyard.decks) {
-    for (const animal of backyard.animals) assert.ok(Math.abs(deck.x - animal.x) > deck.w / 2 + 80, `${animal.kind}'s bush is hidden`);
+    // An animal's own tree is drawn behind its bush; any other tree would hide it.
+    if (!deck.home) for (const animal of backyard.animals) assert.ok(Math.abs(deck.x - animal.x) > deck.w / 2 + 80, `${animal.kind}'s bush is hidden`);
     for (const log of backyard.logs) assert.ok(Math.abs(deck.x - log.x) > (deck.w + log.w) / 2, "a log is under a branch");
   }
   for (const star of backyard.stars) assert.ok(star.x > 0 && star.x < backyard.length && star.y < CEILING + 60);

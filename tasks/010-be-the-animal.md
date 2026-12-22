@@ -65,3 +65,22 @@ Guide; the name choices are still text only (reading them aloud needs recordings
   won, leaving the child nothing to do under six branches. No hazards now until past the first tree after a
   power's bush (test failed first: "ants from 10270 to 9572.5, calm until 10520"). Stars between the
   branches moved up into the leap: 4.2 of 5 caught by holding jump, up from 3.4.
+
+## Review before going live (2026-12-22)
+
+George approved going live. An independent read-only review and my own found no crash, stuck spot, lost
+progress, or change to the other five trails. Fixed before the merge, each test seen failing first:
+
+- Holding jump as the cardinal, as its card says to, flew over the stars (1 of 14 caught). Its ceiling is
+  400 now, inside the star trail: at least 60% caught by just holding, all of them by steering.
+- The tree the anole sits in could not be climbed. Every tree in the Backyard is one to climb now, and a
+  climber grabs the trunk from where the card closes.
+- On a phone held upright the animal was hidden behind the walk buttons. The path sits above them now, in
+  the Backyard. The other trails still have it (the explorer's head shows), as they do in the live game.
+- "Fly!" could be off the card on a small phone. It stays pinned in sight. The live game had this on some
+  cards too. `tools/browser-walk.mjs` checks it on every card, with new `small` and `upright` screens.
+- A double tap on the map picked an animal by accident; the cardinal stood in mid-air at its ceiling; with
+  the voice off, a card heard again kept talking after it closed.
+
+Left alone: at 20 frames a second the squirrel lands on fewer branches (3.4 of 6, not 5.2). Not checked: a
+real iPhone, the sound by ear.

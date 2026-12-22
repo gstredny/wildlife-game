@@ -7,6 +7,8 @@
 //   python3 -m http.server 8790 --bind 127.0.0.1 &
 //   node tools/browser-walk.mjs desktop   # 1280×800, keyboard
 //   node tools/browser-walk.mjs phone     # 844×390 sideways phone, touch
+//   node tools/browser-walk.mjs small     # 667×331 small sideways phone with the browser's bars, touch
+//   node tools/browser-walk.mjs upright   # 390×664 phone held upright, touch
 import { spawn } from "node:child_process";
 import { levelNumber } from "../src/levels.js";
 import { PLACES, placeKinds } from "../src/places.js";
@@ -21,8 +23,11 @@ const TOTAL = placeKinds(PLACES[HABITAT]).length;
 const OUT = process.env.OUT || "screenshots/walk";
 const GAME = process.env.GAME || "http://127.0.0.1:8790/";
 const CHROME = process.env.CHROME || "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
-const phone = MODE === "phone";
-const size = phone ? { width: 844, height: 390, deviceScaleFactor: 2, mobile: true } : { width: 1280, height: 800, deviceScaleFactor: 1, mobile: false };
+const SIZES = { desktop: [1280, 800], phone: [844, 390], small: [667, 331], upright: [390, 664] };
+if (!SIZES[MODE]) throw new Error(`Unknown screen "${MODE}": use ${Object.keys(SIZES).join(", ")}`);
+const phone = MODE !== "desktop";
+const [width, height] = SIZES[MODE];
+const size = { width, height, deviceScaleFactor: phone ? 2 : 1, mobile: phone };
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 mkdirSync(OUT, { recursive: true });
 
@@ -198,6 +203,10 @@ for (let step = 0; step < 300; step++) {
     cards.push(name);
     await sleep(700);
     await shot(`card-${name.toLowerCase().replace(/\W+/g, "-")}`);
+    // The only way on for a child who can't tell that a card scrolls.
+    if (!await evaluate(`(() => { const at = id => document.getElementById(id).getBoundingClientRect(); return at("card-close").bottom <= Math.min(innerHeight, at("card").bottom); })()`)) {
+      errors.push(`${name}: the card's button is off the screen`);
+    }
     await press("card-close");
     await sleep(300);
     continue;

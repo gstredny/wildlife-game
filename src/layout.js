@@ -7,13 +7,16 @@ import { animalAt } from "./trail.js";
 export const WORLD_HEIGHT = 600;
 const MIN_WIDTH = 720;
 const FINGER = 24; // taps this close to an animal still count
+const FOOTROOM = 200; // how far the path moves up on a tall screen, clear of the walk buttons
 const TRUNK_HEIGHT = 120; // how high up its tree the cicada sits
 
-// `lift` slides the view up, to follow an animal over the treetops.
-export function viewFor(pixelWidth, pixelHeight, left, lift = 0) {
+// `lift` slides the view up, to follow an animal over the treetops. With `clear`, a screen held upright
+// has the path above the walk buttons, which would hide an animal as small as a lizard.
+export function viewFor(pixelWidth, pixelHeight, left, lift = 0, clear = false) {
   const scale = Math.min(pixelHeight / WORLD_HEIGHT, pixelWidth / MIN_WIDTH);
   const height = pixelHeight / scale;
-  return { scale, left, top: WORLD_HEIGHT - height - lift, width: pixelWidth / scale, height };
+  const footroom = clear ? Math.min(FOOTROOM, height - WORLD_HEIGHT) : 0;
+  return { scale, left, top: WORLD_HEIGHT - height - lift + footroom, width: pixelWidth / scale, height };
 }
 
 // The camera keeps the explorer a little left of middle, so there is more trail ahead to see.

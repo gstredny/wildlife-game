@@ -3,10 +3,11 @@
 // Slice one: three animals, in the Backyard only.
 //
 // `speed` is how fast it runs, `body` how tall it is for hits and stars, `size` how big it is drawn,
-// `leap` how fast it jumps up. `fly` flaps up while jump is held and glides down; `climb` goes up a tree
+// `leap` how fast it jumps up. `fly` flaps up while jump is held, as high as its
+// `ceiling`, where most of the sky stars are, and glides down; `climb` goes up a tree
 // while jump is held.
 export const POWERS = {
-  cardinal: { speed: 330, body: 90, size: 105, leap: 450, fly: true, does: "Flies", go: "Fly! ▶", how: "Hold ⬆ to fly up over the trees!" },
+  cardinal: { speed: 330, body: 90, size: 105, leap: 450, fly: true, ceiling: 400, does: "Flies", go: "Fly! ▶", how: "Hold ⬆ to fly up over the trees!" },
   anole: { speed: 290, body: 60, size: 100, leap: 900, climb: true, does: "Climbs", go: "Climb! ▶", how: "Hold ⬆ at a tree to climb it with your sticky toes!" },
   squirrel: { speed: 310, body: 90, size: 95, leap: 1160, does: "Leaps", go: "Leap! ▶", how: "Tap ⬆ for a giant leap, from branch to branch!" }
 };

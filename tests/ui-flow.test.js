@@ -80,8 +80,12 @@ const click = id => $(id).trigger('click');
 // Starts a level from the map or the cheer, as the explorer when it asks who to be.
 const start = (key, as = 'explorer') => {
   click(`place-${key}`);
-  if (!$('buddies').hidden) click(`buddy-${as}`);
+  if ($('buddies').hidden) return;
+  settle();
+  click(`buddy-${as}`);
 };
+// Half a second, so a tap on "Who do you want to be?" counts.
+const settle = () => { for (let i = 0; i < 10; i++) frame(); };
 // Taps the right name on the animal card.
 const pickRight = () => $('card-choices').children.find(choice => choice.textContent === $('card-name').textContent).trigger('click');
 const paws = () => $('hud-paws').attributes['aria-label'];
@@ -387,6 +391,9 @@ try {
     assert.equal(game.currentWalk(), null, 'nothing starts before the pick');
     assert.deepEqual($('buddies-list').children.map(button => button.id),
       ['buddy-explorer', 'buddy-cardinal', 'buddy-anole', 'buddy-squirrel']);
+    click('buddy-cardinal');
+    assert.equal(game.currentWalk(), null, 'the second tap of a double tap on the map picks nothing');
+    settle();
     click('buddy-squirrel');
     assert.equal(game.currentWalk().form, 'squirrel');
     assert.ok(game.currentWalk().x >= 380, 'in sight, not under the walk buttons');
@@ -413,6 +420,18 @@ try {
     click('buddies-close');
     assert.equal($('start').hidden, false, 'back to the trail map');
     $('player-names').children.find(button => button.textContent === 'Explorer').trigger('click');
+  });
+
+  test('with the voice off, a card heard again stops talking when it closes', () => {
+    start(level1);
+    click('voice-button');
+    nextCard();
+    voiceLog.length = 0;
+    click('card-hear');
+    click('card-close');
+    assert.equal(voiceLog.at(-1), 'cancel');
+    click('voice-button');
+    click('home-button');
   });
 
   test('Ranger Mike keeps talking when the card closes in the Backyard, and stops on the other trails', () => {

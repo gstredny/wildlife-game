@@ -24,7 +24,8 @@ export function layCourse(animals, hazard) {
 
 // The course where children turn into animals: longer runs between the bushes, so there is more playing
 // than stopping, and a long stretch to enjoy each power right after its bush. `decks` are trees with a
-// branch to stand on, too high for the explorer. Every bush has a log before it, and the hazards of the
+// branch to stand on, too high for the explorer; one marked `home` is the tree an animal lives in, behind
+// its bush. Every bush has a log before it, and the hazards of the
 // next run come past the bush to that log. A power's stretch starts with no
 // hazards near, so a child gets to use it before it can be lost.
 const RUN = 1300;
@@ -42,11 +43,13 @@ export function layPowerCourse(animals, hazard, powers) {
   const course = { logs: [], stars: [], lanes: [], decks: [] };
   const star = (x, y) => course.stars.push({ x, y });
   const arc = (x, y, spread = 55, rise = 30) => { for (const side of [-1, 0, 1]) star(x + side * spread, side ? y : y + rise); };
-  const tree = (x, w = 190) => {
-    course.decks.push({ x, w, h: BRANCH });
+  const tree = (x, w = 190, home = false) => {
+    course.decks.push({ x, w, h: BRANCH, home });
     for (const side of [-1, 0, 1]) star(x + side * 55, BRANCH + 70);
   };
   const lane = (from, to) => course.lanes.push({ from, to, offset: course.lanes.length * 0.74, kind: hazard });
+  const homeOf = animal => { if (animal.lane === "tree") tree(animal.x, 190, true); };
+  homeOf(animals[0]);
   animals.slice(1).forEach((animal, index) => {
     const before = animals[index];
     const { x } = before;
@@ -56,21 +59,22 @@ export function layPowerCourse(animals, hazard, powers) {
     else {
       arc(x + 300, 135);
       if (index % 2) tree(x + 700);
-      else for (let step = 0; step < 4; step++) star(x + 560 + step * 95, 390 + (step % 3 ? 45 : 0));
+      else for (let step = 0; step < 4; step++) star(x + 560 + step * 95, 410 + (step % 3 ? 45 : 0));
     }
     if (past && !stretch) lane(x + 520, past.x + past.w / 2 + 30);
     const log = { x: animal.x - 260, w: 90 + index % 4 * 15, h: 45 + index % 3 * 10 };
     course.logs.push(log);
     for (const dx of [-75, 0, 75]) star(log.x + dx, log.h + (dx ? 85 : 125));
+    homeOf(animal);
   });
   return course;
 }
 
 // What fills the long stretch after each power's bush.
 const STRETCHES = {
-  // A winding trail of stars over the treetops.
+  // A winding trail of stars over the treetops: just holding jump catches most, steering catches all.
   cardinal({ x, star, arc }) {
-    for (let step = 0; step < 14; step++) star(x + 420 + step * 125, 410 + Math.round(Math.sin(step * 0.9) * 55));
+    for (let step = 0; step < 14; step++) star(x + 420 + step * 125, 435 + Math.round(Math.sin(step * 0.9) * 55));
     arc(x + 300, 135);
     arc(x + 1300, 135);
   },

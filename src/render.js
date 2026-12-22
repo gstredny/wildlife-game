@@ -3,7 +3,7 @@
 // again) or the animal they are being, and the name of the animal the explorer can photograph again.
 import { ANIMALS } from "./animals.js";
 import { baseY } from "./layout.js";
-import { paintCourse } from "./paint-course.js";
+import { paintBranchTree, paintCourse } from "./paint-course.js";
 import { paintExplorer } from "./paint-explorer.js";
 import { paintHazards } from "./paint-hazards.js";
 import { paintForm, paintPuff } from "./paint-form.js";
@@ -28,6 +28,8 @@ export function paintFrame(context, walk, view, snapping) {
   paintBack(context, view, place, time, theme);
   paintHabitatDetails(context, view, place, time);
   for (const x of place.trees) if (seen(x, 200)) paintHabitatTree(context, x, place);
+  // The trees animals live in stand behind them and their bushes.
+  for (const deck of place.decks) if (deck.home && seen(deck.x, deck.w)) paintBranchTree(context, deck, GROUND.back);
   if (seen(170, 80)) paintSign(context, 170, place.name);
   const target = snapTarget(walk);
   for (const animal of place.animals) {

@@ -105,12 +105,15 @@ function goHome() {
   show("start");
 }
 
+const DOUBLE_TAP = 400; // ms in which the second tap on the map must not pick an animal
+
 // A place with powers asks who to be first, once one of its power animals is in the Field Guide.
 function openPlace(key) {
   if (!PLACES[key].powers.some(kind => found.has(kind))) return startWalk(key);
   goHome();
   $("buddies-place").textContent = PLACES[key].name;
-  fillBuddies($("buddies-list"), PLACES[key], found, kind => startWalk(key, kind));
+  const opened = last;
+  fillBuddies($("buddies-list"), PLACES[key], found, kind => { if (last - opened > DOUBLE_TAP) startWalk(key, kind); });
   show("buddies");
 }
 
@@ -196,7 +199,7 @@ function tell(kind, isNew, firstTry) {
 
 // In a place with powers Ranger Mike keeps talking while the child plays on.
 function closeCard() {
-  const playOn = walk && cardFrom !== "guide" && place.powers.length > 0 && !$("card").classList.contains("guessing");
+  const playOn = walk && cardFrom !== "guide" && place.powers.length > 0 && !voice.muted && !$("card").classList.contains("guessing");
   if (!playOn) voice.stop();
   if (changed) walk.changedAt = walk.time; // the puff of smoke, now that the child can see it
   if (cardFrom === "guide") return openGuide();
@@ -354,7 +357,7 @@ function frame(now) {
   camera += (cameraFor(shown, view.width) - camera) * Math.min(1, dt * 4);
   if (!walk) camera = cameraFor(shown, view.width);
   lift += (liftFor(shown) - lift) * Math.min(1, dt * 5);
-  view = viewFor(canvas.width, canvas.height, camera, lift);
+  view = viewFor(canvas.width, canvas.height, camera, lift, shown.place.powers.length > 0);
   paintFrame(context, shown, view, posing > 0);
   requestAnimationFrame(frame);
 }

@@ -256,7 +256,7 @@ export function paintFront(context, view, time, theme = {}) {
   const depth = 1.15;
   const shift = view.left * depth;
   context.fillStyle = theme.front ?? "#6f9f45";
-  context.fillRect(view.left, GROUND.pathBottom, view.width, 600 - GROUND.pathBottom + 40);
+  context.fillRect(view.left, GROUND.pathBottom, view.width, Math.max(640, view.top + view.height) - GROUND.pathBottom);
   if (theme.beach) return;
   for (let index = Math.floor(shift / 28) - 1; index <= Math.floor((shift + view.width) / 28) + 1; index++) {
     const x = view.left + index * 28 - shift + hash(index) * 20;
