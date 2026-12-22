@@ -30,6 +30,7 @@ class Element {
   add(option) { this.children.push(option); }
   getContext() {
     return new Proxy({}, { get: (_, method) => {
+      if (method === 'fillText') return text => { written.push(text); };
       if (method === 'measureText') return text => ({ width: text.length * 9 });
       if (method === 'createLinearGradient' || method === 'createRadialGradient') return () => ({ addColorStop() {} });
       return (...args) => { for (const value of args) if (typeof value === 'number') assert.ok(Number.isFinite(value), `${String(method)} received ${value}`); };
@@ -37,6 +38,7 @@ class Element {
   }
 }
 
+const written = []; // every word drawn on the trail
 const elements = new Map();
 const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 for (const match of html.matchAll(/<([a-z][a-z0-9]*)\b[^>]*\bid="([^"]+)"[^>]*>/g)) {
@@ -420,6 +422,24 @@ try {
     click('buddies-close');
     assert.equal($('start').hidden, false, 'back to the trail map');
     $('player-names').children.find(button => button.textContent === 'Explorer').trigger('click');
+  });
+
+  test("an animal's name is not written on the trail until the child has named it", () => {
+    start(level1);
+    const names = Object.values(ANIMALS).map(animal => animal.name);
+    const named = () => written.filter(text => names.includes(text));
+    written.length = 0;
+    for (let i = 0; i < 300 && timers.size === 0; i++) { key('keydown', 'ArrowRight'); frame(); }
+    assert.ok(timers.size > 0, 'an animal came out');
+    for (let i = 0; i < 9; i++) frame();
+    flush();
+    for (let i = 0; i < 9; i++) frame();
+    assert.ok($('card').classList.contains('guessing'));
+    assert.deepEqual(named(), [], 'the answer is not given away');
+    pickRight(); click('card-close');
+    for (let i = 0; i < 9; i++) frame();
+    assert.ok(named().includes($('card-name').textContent), 'once answered, the name shows');
+    click('home-button');
   });
 
   test('with the voice off, a card heard again stops talking when it closes', () => {

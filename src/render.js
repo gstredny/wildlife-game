@@ -1,6 +1,7 @@
 // Draws one moment of the walk: scenery, the animals met on this walk and the bushes where the others hide, logs,
 // stars and hazards, the explorer (spinning as they tumble after a hit, blinking after starting
-// again) or the animal they are being, and the name of the animal the explorer can photograph again.
+// again) or the animal they are being, and the name of the animal the explorer can photograph again,
+// except while its card is asking for that name.
 import { ANIMALS } from "./animals.js";
 import { baseY } from "./layout.js";
 import { paintBranchTree, paintCourse } from "./paint-course.js";
@@ -18,7 +19,7 @@ const EXPLORER_SIZE = 150;
 const NO_RIPPLES = new Set(["alligator", "cottonmouth", "watersnake", "crab", "seaTurtle"]);
 const ALERT_DISTANCE = 170;
 
-export function paintFrame(context, walk, view, snapping) {
+export function paintFrame(context, walk, view, snapping, asking = false) {
   const { place, time } = walk;
   context.setTransform(view.scale, 0, 0, view.scale, -view.left * view.scale, -view.top * view.scale);
   const seen = (x, reach) => x + reach > view.left && x - reach < view.left + view.width;
@@ -60,7 +61,7 @@ export function paintFrame(context, walk, view, snapping) {
   paintPuff(context, walk);
   context.restore();
   paintFront(context, view, time, theme);
-  if (target) paintMarker(context, walk, target);
+  if (target && !asking) paintMarker(context, walk, target);
 }
 
 function paintAnimal(context, walk, animal, at) {

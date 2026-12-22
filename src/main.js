@@ -49,6 +49,7 @@ let beat = 0;
 let hold = 0;
 let jumpHeld = false;
 let posing = 0;
+let asking = false; // from an animal coming out until the child names it, so the trail doesn't tell
 let cardFrom = null;
 let changed = false; // whether the card open now turned the child into its animal
 const named = new Set(); // the animals named right on the first try on this walk, each a gold paw
@@ -123,6 +124,7 @@ function startWalk(key, as = null) {
   camera = 0;
   lift = 0;
   posing = 0;
+  asking = false;
   walk = createWalk(place, found);
   if (as) {
     become(walk, as, true);
@@ -142,6 +144,7 @@ function startWalk(key, as = null) {
 // Every picture opens the animal's card; a first find also goes into the Field Guide.
 function takePicture({ kind, first }) {
   posing = SNAP_POSE;
+  asking = true;
   sound.play("shutter");
   $("flash").classList.remove("go");
   void $("flash").offsetWidth;
@@ -179,6 +182,7 @@ function openCard(kind, isNew, from) {
 // The right name: the answer shows, and the first time on this walk it was named right away, a gold paw.
 // In a place where this animal has a power, the child turns into it.
 function tell(kind, isNew, firstTry) {
+  asking = false;
   $("card").classList.remove("guessing");
   $("card-kicker").textContent = isNew ? "That's right! A new animal!" : "That's right!";
   if (firstTry && !named.has(kind)) {
@@ -358,7 +362,7 @@ function frame(now) {
   if (!walk) camera = cameraFor(shown, view.width);
   lift += (liftFor(shown) - lift) * Math.min(1, dt * 5);
   view = viewFor(canvas.width, canvas.height, camera, lift, shown.place.powers.length > 0);
-  paintFrame(context, shown, view, posing > 0);
+  paintFrame(context, shown, view, posing > 0, asking);
   requestAnimationFrame(frame);
 }
 

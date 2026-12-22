@@ -88,3 +88,14 @@ real iPhone, the sound by ear.
 Live since 2026-12-22 (`96b6dd0`): all 17 changed game files on the site match the reviewed code. The full
 Backyard passed in a browser on desktop, phone, small phone, and upright phone. The other five trails drew
 the same pixels as the version before, in 60 of 60 pictures.
+
+## After George played it on an iPhone (2026-12-22)
+
+- The animal's name was written over it on the trail before its card asked for the name (0.45 s, then dimly
+  behind the card). It was so before this release too. The name now shows only once it is answered. On the
+  branch, not live yet.
+- "The game feels the same." In his picture he is the explorer at the fourth bush, with four gold paws, so he
+  had been the cardinal and lost it. Simulated: a child who dodges half the fire ants spends half of the
+  middle of the level (bushes 3 to 7) with no power; 80% with one if any right name gave it back. Not built:
+  his call.
+- Also in his picture: a paler green strip under the grass at the bottom of an iPhone's screen. Not fixed.
