@@ -5,8 +5,8 @@ import { cycle, FALL, hazardAt, HAZARDS } from "../src/hazards.js";
 import { viewFor } from "../src/layout.js";
 import { PLACES } from "../src/places.js";
 import { GROUND } from "../src/scenery.js";
-import { become, POWERS } from "../src/powers.js";
-import { CEILING, createWalk, jump, LIVES, SAFE, SPOT, stepWalk, tryAgain, WALK_SPEED } from "../src/trail.js";
+import { become, losePower, POWERS } from "../src/powers.js";
+import { answer, CEILING, createWalk, jump, LIVES, SAFE, SPOT, stepWalk, tryAgain, WALK_SPEED } from "../src/trail.js";
 
 const backyard = PLACES.backyard;
 const at = kind => backyard.animals.find(animal => animal.kind === kind).x;
@@ -219,6 +219,50 @@ test("naming another animal changes the child, but one picked at the start stays
   for (const animal of backyard.animals) picked.met.add(animal.kind);
   assert.ok(stepWalk(picked, 1 / 60).lostPower);
   assert.equal(become(picked, "cardinal"), true, "after a hit, naming works again");
+});
+
+test("any right name gives back the last power lost, with a moment safe from ants", () => {
+  const walk = walkAs(null);
+  assert.equal(answer(walk, "dove"), null, "nothing to give back yet");
+  assert.equal(walk.form, null);
+  assert.equal(answer(walk, "anole"), "anole");
+  assert.equal(answer(walk, "dove"), null, "nothing changes for a child who still has a power");
+  assert.equal(walk.form, "anole");
+  assert.equal(walk.safe, 0);
+  losePower(walk);
+  assert.equal(answer(walk, "dove"), "anole");
+  assert.equal(walk.form, "anole");
+  assert.equal(walk.safe, SAFE, "blinking");
+  losePower(walk);
+  assert.equal(answer(walk, "squirrel"), "squirrel", "a power animal gives its own power");
+  losePower(walk);
+  assert.equal(answer(walk, "toad"), "squirrel", "the last one, not the first");
+});
+
+test("a power given back takes a hit like any other, and comes back after Try again too", () => {
+  const walk = facingAnts("cardinal");
+  losePower(walk);
+  answer(walk, "blueJay");
+  walk.safe = 0;
+  let lost = 0;
+  for (let frame = 0; frame < 60 && walk.form; frame++) if (stepWalk(walk, 1 / 60, 1).lostPower) lost++;
+  assert.equal(lost, 1);
+  assert.equal(walk.lives, LIVES);
+  walk.lives = 0;
+  tryAgain(walk);
+  assert.equal(walk.form, null, "the explorer again");
+  assert.equal(answer(walk, "blueJay"), "cardinal");
+});
+
+test("a picked animal comes back too, and nothing comes back on a new walk or on the other trails", () => {
+  const picked = walkAs(null);
+  become(picked, "squirrel", true);
+  assert.equal(answer(picked, "cardinal"), null, "the pick stays");
+  assert.equal(picked.form, "squirrel");
+  losePower(picked);
+  assert.equal(answer(picked, "dove"), "squirrel");
+  assert.equal(answer(walkAs(null), "dove"), null);
+  assert.equal(answer(createWalk(PLACES.woods), "squirrel"), null);
 });
 
 test("Try again starts as the explorer, and animals still hop logs on a walk to a tapped spot", () => {

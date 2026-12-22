@@ -33,5 +33,6 @@ export function losePower(walk) {
 }
 
 function changeInto(walk, form) {
+  if (form) walk.lastForm = form;
   Object.assign(walk, { form, climbing: false, changedAt: walk.time });
 }

@@ -7,7 +7,7 @@ import { ANIMALS } from '../src/animals.js';
 import { LEVELS } from '../src/levels.js';
 import { GUESSES } from '../src/lines.js';
 import { PLACES, placeKinds } from '../src/places.js';
-import { POWERS } from '../src/powers.js';
+import { losePower, POWERS } from '../src/powers.js';
 import { createWalk, WALK_SPEED } from '../src/trail.js';
 import { carefulJump } from './careful.js';
 
@@ -385,6 +385,22 @@ try {
     assert.equal($('card-power').hidden, true);
     assert.equal($('card-close').textContent, 'Keep exploring');
     click('card-close'); click('home-button');
+  });
+
+  test('a right name gives a lost power back, and the card says so', () => {
+    start(level1);
+    assert.equal(nextCard(), 'cardinal');
+    click('card-close');
+    losePower(game.currentWalk());
+    assert.equal(nextCard(), 'blueJay');
+    assert.equal(game.currentWalk().form, 'cardinal');
+    assert.equal($('card-kicker').textContent, "That's right! Your power is back!");
+    assert.equal($('card-power').hidden, false);
+    assert.equal($('card-power').textContent, POWERS.cardinal.how);
+    assert.equal($('card-close').textContent, POWERS.cardinal.go);
+    click('card-close');
+    assert.equal(game.currentWalk().changedAt, game.currentWalk().time, 'a puff of smoke');
+    click('home-button');
   });
 
   test('the Backyard asks who to be once a power animal is found; other trails do not', () => {

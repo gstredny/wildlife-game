@@ -20,7 +20,7 @@ import { fillPlayers } from "./players-view.js";
 import { paintFrame } from "./render.js";
 import { createSeenCard } from "./seen-card.js";
 import { createSound } from "./sound.js";
-import { createWalk, inReach, jump, LIVES, snap, snapTarget, stepWalk, tryAgain, walkTo } from "./trail.js";
+import { answer, createWalk, inReach, jump, LIVES, snap, snapTarget, stepWalk, tryAgain, walkTo } from "./trail.js";
 import { createVoice } from "./voice.js";
 
 const $ = id => document.getElementById(id);
@@ -180,7 +180,7 @@ function openCard(kind, isNew, from) {
 }
 
 // The right name: the answer shows, and the first time on this walk it was named right away, a gold paw.
-// In a place where this animal has a power, the child turns into it.
+// In a place with powers, that turns the child into the animal, or gives back the power they lost.
 function tell(kind, isNew, firstTry) {
   asking = false;
   $("card").classList.remove("guessing");
@@ -190,13 +190,14 @@ function tell(kind, isNew, firstTry) {
     sound.play("star");
     counts();
   }
-  changed = become(walk, kind);
+  const form = answer(walk, kind);
+  changed = Boolean(form);
   if (changed) {
     sound.play("power");
-    $("card-kicker").textContent = "That's right! Now it's you!";
-    $("card-power").textContent = POWERS[kind].how;
+    $("card-kicker").textContent = form === kind ? "That's right! Now it's you!" : "That's right! Your power is back!";
+    $("card-power").textContent = POWERS[form].how;
     $("card-power").hidden = false;
-    $("card-close").textContent = POWERS[kind].go;
+    $("card-close").textContent = POWERS[form].go;
   }
   voice.say(cardSpeech(kind));
 }

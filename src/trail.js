@@ -3,7 +3,7 @@
 // this walk, and a hit from a hazard costs a heart. No drawing here, so the rules can be tested without a
 // browser.
 import { hazardAt, HAZARDS } from "./hazards.js";
-import { losePower, powerOf } from "./powers.js";
+import { become, losePower, powerOf } from "./powers.js";
 
 export const WALK_SPEED = 260;
 export const REACH = 230; // how close the explorer must be to take a met animal's picture again
@@ -33,12 +33,12 @@ const TRUNK = SPOT + 10; // how close to a trunk a climber can grab it: from whe
 // `endedAt` is when the explorer reached the goal flag at the end, or null. `lives` is the hearts
 // left, `dying` counts down the tumble after a hit, and `safe` the blinking after starting again at
 // `checkpoint`, the last bush reached. `stomped` holds the hazards squished on this walk. `form` is the
-// animal the explorer is now (see powers.js), or null; `picked` says it was chosen for a replay,
+// animal the explorer is now (see powers.js), or null, and `lastForm` the last one it was; `picked` says it was chosen for a replay,
 // `climbing` that it is on a trunk, and `changedAt` is when it last changed, for the puff of smoke.
 export function createWalk(place, found = new Set()) {
   return { place, x: EDGE + 40, y: 0, vy: 0, facing: 1, moving: false, target: null, time: 0, found,
     met: new Set(), stars: new Set(), endedAt: null, lives: LIVES, dying: 0, safe: 0, checkpoint: EDGE + 40,
-    stomped: new Set(), form: null, picked: false, climbing: false, changedAt: null };
+    stomped: new Set(), form: null, lastForm: null, picked: false, climbing: false, changedAt: null };
 }
 
 // Jumps, if the explorer is standing on the path, a log or a branch. Returns whether it jumped.
@@ -86,6 +86,17 @@ export function snap(walk, animal) {
   walk.met.add(animal.kind);
   walk.target = null;
   return { kind: animal.kind, first };
+}
+
+// The child named the animal right. One with a power here turns them into it; any other gives back the last
+// power they lost, blinking a moment, since ants are often right by the bush. Returns the animal they
+// turned into, or null if nothing changed.
+export function answer(walk, kind) {
+  if (become(walk, kind)) return kind;
+  if (walk.form || !walk.lastForm) return null;
+  become(walk, walk.lastForm);
+  walk.safe = SAFE;
+  return walk.form;
 }
 
 // Moves time on by `dt` seconds. `move` is -1, 0 or 1 from the arrow keys or buttons, and cancels

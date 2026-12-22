@@ -96,6 +96,8 @@ the same pixels as the version before, in 60 of 60 pictures.
   branch, not live yet.
 - "The game feels the same." In his picture he is the explorer at the fourth bush, with four gold paws, so he
   had been the cardinal and lost it. Simulated: a child who dodges half the fire ants spends half of the
-  middle of the level (bushes 3 to 7) with no power; 80% with one if any right name gave it back. Not built:
-  his call.
+  middle of the level (bushes 3 to 7) with no power; with one for 80% of it if any right name gave it back.
+- George: "Yes, give the power back and go live." Any right name gives back the last power lost, and the
+  card says so. It comes with 1.5 s of blinking: without it, a child who dodges half the ants lost it again
+  within 2 s 35% of the time; with it, 9%.
 - Also in his picture: a paler green strip under the grass at the bottom of an iPhone's screen. Not fixed.
