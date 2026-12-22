@@ -93,7 +93,7 @@ export function snap(walk, animal) {
 // turned into, or null if nothing changed.
 export function answer(walk, kind) {
   if (become(walk, kind)) return kind;
-  if (walk.form || !walk.lastForm) return null;
+  if (walk.form || !walk.lastForm || !walk.lives) return null;
   become(walk, walk.lastForm);
   walk.safe = SAFE;
   return walk.form;

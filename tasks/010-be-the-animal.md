@@ -101,3 +101,7 @@ the same pixels as the version before, in 60 of 60 pictures.
   card says so. It comes with 1.5 s of blinking: without it, a child who dodges half the ants lost it again
   within 2 s 35% of the time; with it, 9%.
 - Also in his picture: a paler green strip under the grass at the bottom of an iPhone's screen. Not fixed.
+- Independent review of this change: nothing critical or major. Fixed: on the last heart, a card could say
+  "Your power is back!" right before Game over (about 1 walk in 375). Left alone: on a computer, Escape on
+  a card still asking hides the name tags until the next right answer; two camera taps within half a
+  second can show the name dimly behind the second card.

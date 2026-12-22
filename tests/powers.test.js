@@ -251,6 +251,9 @@ test("a power given back takes a hit like any other, and comes back after Try ag
   walk.lives = 0;
   tryAgain(walk);
   assert.equal(walk.form, null, "the explorer again");
+  walk.lives = 0;
+  assert.equal(answer(walk, "blueJay"), null, "no promise of a power right before Game over");
+  tryAgain(walk);
   assert.equal(answer(walk, "blueJay"), "cardinal");
 });
 

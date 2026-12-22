@@ -58,8 +58,8 @@ there, hopping over logs on the way.
   turn into it. The cardinal flies while jump is held and glides down after; the anole climbs a tree
   while jump is held and clings when you let go; the squirrel makes giant leaps from branch to branch.
   Each reaches stars the explorer can't. A hit takes the power instead of a heart, and
-  naming any animal right gives it back. Once one of them is in your Field Guide, playing the Backyard again asks **Who do you want to be?**; the animal you pick stays
-  until a hit. The Backyard is longer than the other trails, and Ranger Mike keeps talking after the card
+  naming any animal right gives it back. Once one of them is in your Field Guide, playing the Backyard
+  again asks **Who do you want to be?**; the animal you pick stays until a hit. The Backyard is longer than the other trails, and Ranger Mike keeps talking after the card
   closes, so there is more playing than stopping. The rules are in `src/powers.js`.
 - **Earn the paw prints.** The top bar has a paw print for each animal in the level. Name an animal
   right on the first try and its paw turns gold. The Junior Ranger cheer says how many you named.
